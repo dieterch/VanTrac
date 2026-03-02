@@ -65,18 +65,49 @@ struct PlotMapsRequestDTO: Encodable {
     let selectedTravelIds: [String]
 }
 
-struct RoutePointDTO: Codable {
+struct RoutePointDTO: Decodable {
     let latitude: Double?
     let longitude: Double?
     let timestamp: String?
+
+    private enum CodingKeys: String, CodingKey {
+        case latitude
+        case lat
+        case longitude
+        case lng
+        case lon
+        case timestamp
+        case fixTime
+        case deviceTime
+        case serverTime
+    }
+
+    init(latitude: Double?, longitude: Double?, timestamp: String?) {
+        self.latitude = latitude
+        self.longitude = longitude
+        self.timestamp = timestamp
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        latitude = try container.decodeIfPresent(Double.self, forKey: .latitude)
+            ?? container.decodeIfPresent(Double.self, forKey: .lat)
+        longitude = try container.decodeIfPresent(Double.self, forKey: .longitude)
+            ?? container.decodeIfPresent(Double.self, forKey: .lng)
+            ?? container.decodeIfPresent(Double.self, forKey: .lon)
+        timestamp = try container.decodeIfPresent(String.self, forKey: .timestamp)
+            ?? container.decodeIfPresent(String.self, forKey: .fixTime)
+            ?? container.decodeIfPresent(String.self, forKey: .deviceTime)
+            ?? container.decodeIfPresent(String.self, forKey: .serverTime)
+    }
 }
 
-struct SideTripDTO: Codable {
+struct SideTripDTO: Decodable {
     let id: String?
     let points: [RoutePointDTO]?
 }
 
-struct POIDTO: Codable {
+struct POIDTO: Decodable {
     let id: String?
     let title: String?
     let latitude: Double?
@@ -93,12 +124,50 @@ struct PlotMapsResponseDTO: Decodable {
 struct ManualTravelDTO: Decodable {
     let id: String?
     let title: String?
+    let sourceDeviceId: Int?
     let from: String?
     let to: String?
+
+    private enum CodingKeys: String, CodingKey {
+        case id
+        case title
+        case sourceDeviceId
+        case source_device_id
+        case from
+        case to
+        case from_date
+        case to_date
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decodeIfPresent(String.self, forKey: .id)
+        title = try container.decodeIfPresent(String.self, forKey: .title)
+        sourceDeviceId = try container.decodeIfPresent(Int.self, forKey: .sourceDeviceId)
+            ?? container.decodeIfPresent(Int.self, forKey: .source_device_id)
+        from = try container.decodeIfPresent(String.self, forKey: .from)
+            ?? container.decodeIfPresent(String.self, forKey: .from_date)
+        to = try container.decodeIfPresent(String.self, forKey: .to)
+            ?? container.decodeIfPresent(String.self, forKey: .to_date)
+    }
 }
 
 struct ManualTravelsResponseDTO: Decodable {
-    let travels: [ManualTravelDTO]?
+    let travels: [ManualTravelDTO]
+
+    init(from decoder: Decoder) throws {
+        if let array = try? [ManualTravelDTO](from: decoder) {
+            travels = array
+            return
+        }
+
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        travels = try container.decodeIfPresent([ManualTravelDTO].self, forKey: .travels) ?? []
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case travels
+    }
 }
 
 struct ManualPOIsResponseDTO: Decodable {
@@ -112,7 +181,24 @@ struct ManualRouteRequestDTO: Encodable {
 }
 
 struct ManualRouteResponseDTO: Decodable {
-    let points: [RoutePointDTO]?
+    let points: [RoutePointDTO]
+
+    init(from decoder: Decoder) throws {
+        if let array = try? [RoutePointDTO](from: decoder) {
+            points = array
+            return
+        }
+
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        points = try container.decodeIfPresent([RoutePointDTO].self, forKey: .points)
+            ?? container.decodeIfPresent([RoutePointDTO].self, forKey: .route)
+            ?? []
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case points
+        case route
+    }
 }
 
 struct EventsRequestDTO: Encodable {

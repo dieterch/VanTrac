@@ -11,7 +11,7 @@ struct TravelRepositoryImpl: TravelRepository {
         )
 
         let response: TravelsResponseDTO = try await api.request(Endpoints.travels, method: "POST", body: body)
-        return response.travels.compactMap { dto in
+        return response.travels.compactMap { dto -> Travel? in
             guard
                 let id = dto.id,
                 let title = dto.title,

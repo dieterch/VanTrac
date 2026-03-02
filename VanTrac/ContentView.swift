@@ -13,6 +13,7 @@ struct ContentView: View {
 
     enum Route: Hashable {
         case map(TravelSelection)
+        case manualTravels
     }
 
     var body: some View {
@@ -22,12 +23,23 @@ struct ContentView: View {
             ) { selection in
                 navPath.append(.map(selection))
             }
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Manual") {
+                        navPath.append(.manualTravels)
+                    }
+                }
+            }
             .navigationDestination(for: Route.self) { route in
                 switch route {
                 case .map(let selection):
                     MapViewScreen(
                         viewModel: MapViewModel(repository: env.mapRepository),
                         selection: selection
+                    )
+                case .manualTravels:
+                    ManualTravelListView(
+                        viewModel: ManualTravelViewModel(repository: env.manualTravelRepository)
                     )
                 }
             }

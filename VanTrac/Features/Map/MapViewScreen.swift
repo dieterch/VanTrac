@@ -3,6 +3,8 @@ import MapKit
 
 struct MapViewScreen: View {
     @StateObject private var viewModel: MapViewModel
+    @State private var cameraPosition: MapCameraPosition = .automatic
+
     let selection: TravelSelection
 
     init(viewModel: MapViewModel, selection: TravelSelection) {
@@ -11,10 +13,132 @@ struct MapViewScreen: View {
     }
 
     var body: some View {
-        Map()
-            .task {
-                await viewModel.load(selection: selection)
+        Map(position: $cameraPosition) {
+            if !baseCoordinates.isEmpty {
+                MapPolyline(coordinates: baseCoordinates)
+                    .stroke(.blue, lineWidth: 4)
             }
-            .navigationTitle("Map")
+
+            ForEach(sideTripPolylines.indices, id: \.self) { index in
+                MapPolyline(coordinates: sideTripPolylines[index])
+                    .stroke(.orange, lineWidth: 3)
+            }
+
+            ForEach(viewModel.mapData.pois) { poi in
+                Marker(poi.title, coordinate: CLLocationCoordinate2D(latitude: poi.latitude, longitude: poi.longitude))
+                    .tint(.red)
+            }
+        }
+        .overlay {
+            if viewModel.isLoading {
+                ProgressView("Loading map...")
+                    .padding()
+                    .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 12))
+            }
+        }
+        .safeAreaInset(edge: .top) {
+            if viewModel.mapData.usedCache {
+                Text("Offline mode: showing cached map data")
+                    .font(.footnote)
+                    .foregroundStyle(.primary)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 8)
+                    .background(.yellow.opacity(0.25))
+            }
+        }
+        .safeAreaInset(edge: .bottom) {
+            HStack {
+                Text("Distance")
+                    .foregroundStyle(.secondary)
+                Spacer()
+                Text(distanceLabel)
+                    .fontWeight(.semibold)
+            }
+            .padding()
+            .background(.ultraThinMaterial)
+        }
+        .onChange(of: viewModel.mapData) { _, _ in
+            fitCameraToDataIfPossible()
+        }
+        .task {
+            await viewModel.load(selection: selection)
+            fitCameraToDataIfPossible()
+        }
+        .alert("Failed to load map", isPresented: Binding(
+            get: { viewModel.errorMessage != nil },
+            set: { newValue in
+                if !newValue {
+                    viewModel.errorMessage = nil
+                }
+            }
+        )) {
+            Button("OK", role: .cancel) { }
+        } message: {
+            Text(viewModel.errorMessage ?? "Unknown error")
+        }
+        .navigationTitle("Map")
+    }
+
+    private var baseCoordinates: [CLLocationCoordinate2D] {
+        viewModel.mapData.baseRoutePoints.map(\.coordinate)
+    }
+
+    private var sideTripPolylines: [[CLLocationCoordinate2D]] {
+        viewModel.mapData.sideTrips
+            .map { $0.points.map(\.coordinate) }
+            .filter { !$0.isEmpty }
+    }
+
+    private var allCoordinates: [CLLocationCoordinate2D] {
+        let poiCoordinates = viewModel.mapData.pois.map {
+            CLLocationCoordinate2D(latitude: $0.latitude, longitude: $0.longitude)
+        }
+        return baseCoordinates + sideTripPolylines.flatMap { $0 } + poiCoordinates
+    }
+
+    private var distanceLabel: String {
+        let measurement = Measurement(value: viewModel.mapData.totalDistanceMeters, unit: UnitLength.meters)
+            .converted(to: .kilometers)
+
+        let formatter = MeasurementFormatter()
+        formatter.unitOptions = .providedUnit
+        formatter.unitStyle = .short
+        formatter.numberFormatter.maximumFractionDigits = 1
+        formatter.numberFormatter.minimumFractionDigits = 1
+        return formatter.string(from: measurement)
+    }
+
+    private func fitCameraToDataIfPossible() {
+        let coordinates = allCoordinates
+        guard !coordinates.isEmpty else {
+            return
+        }
+
+        let latitudes = coordinates.map(\.latitude)
+        let longitudes = coordinates.map(\.longitude)
+
+        guard
+            let minLatitude = latitudes.min(),
+            let maxLatitude = latitudes.max(),
+            let minLongitude = longitudes.min(),
+            let maxLongitude = longitudes.max()
+        else {
+            return
+        }
+
+        let center = CLLocationCoordinate2D(
+            latitude: (minLatitude + maxLatitude) / 2,
+            longitude: (minLongitude + maxLongitude) / 2
+        )
+
+        let latitudeDelta = max((maxLatitude - minLatitude) * 1.3, 0.01)
+        let longitudeDelta = max((maxLongitude - minLongitude) * 1.3, 0.01)
+
+        let region = MKCoordinateRegion(
+            center: center,
+            span: MKCoordinateSpan(latitudeDelta: latitudeDelta, longitudeDelta: longitudeDelta)
+        )
+
+        cameraPosition = .region(region)
     }
 }
