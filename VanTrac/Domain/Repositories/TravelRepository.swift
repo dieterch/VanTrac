@@ -1,5 +1,5 @@
 import Foundation
 
 protocol TravelRepository {
-    func loadTravels(deviceId: Int?, from: Date?, to: Date?) async throws -> [Travel]
+    func loadTravels(filter: TravelFilter) async throws -> [Travel]
 }

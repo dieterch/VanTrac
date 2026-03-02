@@ -6,4 +6,5 @@ struct Travel: Identifiable, Hashable {
     let deviceId: Int
     let from: Date
     let to: Date
+    let distanceMeters: Double?
 }

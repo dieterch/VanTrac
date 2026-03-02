@@ -5,18 +5,16 @@ struct MapRepositoryImpl: MapRepository {
     let cacheStore: TravelCacheStore
 
     func loadMapData(selection: TravelSelection) async throws -> MapData {
-        let formatter = ISO8601DateFormatter()
-
         do {
             let body = PlotMapsRequestDTO(
                 deviceId: selection.deviceId,
-                from: formatter.string(from: selection.from),
-                to: formatter.string(from: selection.to),
+                from: DateFormatting.encodeServerDate(selection.from),
+                to: DateFormatting.encodeServerDate(selection.to),
                 selectedTravelIds: selection.selectedTravelIds
             )
 
             let response: PlotMapsResponseDTO = try await api.request(Endpoints.plotMaps, method: "POST", body: body)
-            let fresh = mapFromResponse(response, formatter: formatter, usedCache: false)
+            let fresh = mapFromResponse(response, usedCache: false)
             cacheStore.save(mapData: fresh, key: selection.cacheKey)
             return fresh
         } catch {
@@ -35,14 +33,13 @@ struct MapRepositoryImpl: MapRepository {
 
     private func mapFromResponse(
         _ response: PlotMapsResponseDTO,
-        formatter: ISO8601DateFormatter,
         usedCache: Bool
     ) -> MapData {
         let baseRoutePoints: [RoutePoint] = (response.baseRoutePoints ?? []).compactMap { point in
             guard let latitude = point.latitude, let longitude = point.longitude else {
                 return nil
             }
-            let timestamp = point.timestamp.flatMap { formatter.date(from: $0) }
+            let timestamp = point.timestamp.flatMap(DateFormatting.parseServerDate)
             return RoutePoint(latitude: latitude, longitude: longitude, timestamp: timestamp)
         }
 
@@ -54,7 +51,7 @@ struct MapRepositoryImpl: MapRepository {
                 guard let latitude = point.latitude, let longitude = point.longitude else {
                     return nil
                 }
-                let timestamp = point.timestamp.flatMap { formatter.date(from: $0) }
+                let timestamp = point.timestamp.flatMap(DateFormatting.parseServerDate)
                 return RoutePoint(latitude: latitude, longitude: longitude, timestamp: timestamp)
             }
             return SideTrip(id: id, points: points)

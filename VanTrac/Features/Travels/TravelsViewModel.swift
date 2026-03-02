@@ -18,7 +18,7 @@ final class TravelsViewModel: ObservableObject {
         defer { isLoading = false }
 
         do {
-            travels = try await repository.loadTravels(deviceId: nil, from: nil, to: nil)
+            travels = try await repository.loadTravels(filter: .all)
             errorMessage = nil
         } catch {
             errorMessage = error.localizedDescription

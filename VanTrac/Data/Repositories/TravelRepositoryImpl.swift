@@ -3,12 +3,11 @@ import Foundation
 struct TravelRepositoryImpl: TravelRepository {
     let api: ApiClient
 
-    func loadTravels(deviceId: Int?, from: Date?, to: Date?) async throws -> [Travel] {
-        let formatter = ISO8601DateFormatter()
+    func loadTravels(filter: TravelFilter) async throws -> [Travel] {
         let body = TravelsRequestDTO(
-            deviceId: deviceId,
-            from: from.map { formatter.string(from: $0) },
-            to: to.map { formatter.string(from: $0) }
+            deviceId: filter.deviceId,
+            from: filter.from.map(DateFormatting.encodeServerDate),
+            to: filter.to.map(DateFormatting.encodeServerDate)
         )
 
         let response: TravelsResponseDTO = try await api.request(Endpoints.travels, method: "POST", body: body)
@@ -19,8 +18,8 @@ struct TravelRepositoryImpl: TravelRepository {
                 let repoDeviceId = dto.deviceId,
                 let fromString = dto.from,
                 let toString = dto.to,
-                let fromDate = formatter.date(from: fromString),
-                let toDate = formatter.date(from: toString)
+                let fromDate = DateFormatting.parseServerDate(fromString),
+                let toDate = DateFormatting.parseServerDate(toString)
             else {
                 return nil
             }
@@ -30,7 +29,8 @@ struct TravelRepositoryImpl: TravelRepository {
                 title: title,
                 deviceId: repoDeviceId,
                 from: fromDate,
-                to: toDate
+                to: toDate,
+                distanceMeters: dto.distanceMeters
             )
         }
     }
