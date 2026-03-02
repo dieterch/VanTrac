@@ -18,7 +18,9 @@ struct MapRepositoryImpl: MapRepository {
             await cacheStore.save(mapData: fresh, key: selection.cacheKey)
             return fresh
         } catch {
-            if let cached = await cacheStore.load(key: selection.cacheKey), !cached.isExpired {
+            if shouldFallbackToCache(for: error),
+               let cached = await cacheStore.load(key: selection.cacheKey),
+               !cached.isExpired {
                 return MapData(
                     baseRoutePoints: cached.mapData.baseRoutePoints,
                     sideTrips: cached.mapData.sideTrips,
@@ -29,6 +31,23 @@ struct MapRepositoryImpl: MapRepository {
             }
             throw error
         }
+    }
+
+    private func shouldFallbackToCache(for error: Error) -> Bool {
+        if error is URLError {
+            return true
+        }
+
+        if let apiError = error as? ApiClient.ApiError {
+            switch apiError {
+            case .invalidResponse, .statusCode:
+                return true
+            case .invalidURL:
+                return false
+            }
+        }
+
+        return false
     }
 
     private func mapFromResponse(
