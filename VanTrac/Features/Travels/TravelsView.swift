@@ -13,8 +13,9 @@ struct TravelsView: View {
     }
 
     var body: some View {
-        List {
-            Section("Selection") {
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 12) {
+                sectionHeader("Selection")
                 selectionRow(
                     title: "All",
                     subtitle: "Select all travels",
@@ -22,9 +23,8 @@ struct TravelsView: View {
                 ) {
                     viewModel.toggleAllSelection()
                 }
-            }
 
-            Section("Travels") {
+                sectionHeader("Travels")
                 ForEach(viewModel.travels) { travel in
                     selectionRow(
                         title: travel.title,
@@ -35,6 +35,9 @@ struct TravelsView: View {
                     }
                 }
             }
+            .padding(.horizontal)
+            .padding(.top, 12)
+            .padding(.bottom, 96)
         }
         .overlay {
             if viewModel.isLoading {
@@ -82,6 +85,12 @@ struct TravelsView: View {
         }
     }
 
+    private func sectionHeader(_ title: String) -> some View {
+        Text(title)
+            .font(.headline)
+            .padding(.top, 4)
+    }
+
     private func selectionRow(
         title: String,
         subtitle: String,
@@ -102,6 +111,8 @@ struct TravelsView: View {
                 }
                 Spacer()
             }
+            .padding(10)
+            .background(Color(uiColor: .secondarySystemBackground), in: RoundedRectangle(cornerRadius: 10))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

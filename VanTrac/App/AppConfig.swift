@@ -6,6 +6,7 @@ enum AppConfig {
     private static let authModeKey = "AUTH_MODE"
     private static let defaultTravelDeviceIDKey = "TRAVELS_DEFAULT_DEVICE_ID"
     private static let defaultTravelDaysBackKey = "TRAVELS_DEFAULT_DAYS_BACK"
+    private static let defaultTravelStartDateKey = "TRAVELS_DEFAULT_START_DATE"
 
     static let apiBaseURL: URL = {
         if let value = ProcessInfo.processInfo.environment[apiBaseURLKey],
@@ -90,6 +91,28 @@ enum AppConfig {
         #else
         return nil
         #endif
+    }()
+
+    static let defaultTravelStartDate: Date? = {
+        let isoFormatter = ISO8601DateFormatter()
+        isoFormatter.formatOptions = [.withInternetDateTime]
+
+        if let value = ProcessInfo.processInfo.environment[defaultTravelStartDateKey],
+           let date = isoFormatter.date(from: value) {
+            return date
+        }
+
+        if let value = UserDefaults.standard.string(forKey: defaultTravelStartDateKey),
+           let date = isoFormatter.date(from: value) {
+            return date
+        }
+
+        if let value = Bundle.main.object(forInfoDictionaryKey: defaultTravelStartDateKey) as? String,
+           let date = isoFormatter.date(from: value) {
+            return date
+        }
+
+        return isoFormatter.date(from: "2019-05-05T00:00:00Z")
     }()
 
     static let defaultTravelDaysBack: Int = {

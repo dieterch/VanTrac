@@ -54,7 +54,13 @@ final class TravelsViewModel: ObservableObject {
         defer { isLoading = false }
 
         let toDate = Date()
-        let fromDate = Calendar.current.date(byAdding: .day, value: -AppConfig.defaultTravelDaysBack, to: toDate) ?? toDate
+        let fromDate: Date
+        if let configuredStart = AppConfig.defaultTravelStartDate {
+            fromDate = configuredStart
+        } else {
+            fromDate = Calendar.current.date(byAdding: .day, value: -AppConfig.defaultTravelDaysBack, to: toDate) ?? toDate
+        }
+
         let filter = TravelFilter(deviceId: defaultDeviceID, from: fromDate, to: toDate)
 
         do {
