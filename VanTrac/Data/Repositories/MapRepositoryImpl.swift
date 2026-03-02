@@ -1,0 +1,84 @@
+import Foundation
+
+struct MapRepositoryImpl: MapRepository {
+    let api: ApiClient
+    let cacheStore: TravelCacheStore
+
+    func loadMapData(selection: TravelSelection) async throws -> MapData {
+        let formatter = ISO8601DateFormatter()
+
+        do {
+            let body = PlotMapsRequestDTO(
+                deviceId: selection.deviceId,
+                from: formatter.string(from: selection.from),
+                to: formatter.string(from: selection.to),
+                selectedTravelIds: selection.selectedTravelIds
+            )
+
+            let response: PlotMapsResponseDTO = try await api.request(Endpoints.plotMaps, method: "POST", body: body)
+            let fresh = mapFromResponse(response, formatter: formatter, usedCache: false)
+            cacheStore.save(mapData: fresh, key: selection.cacheKey)
+            return fresh
+        } catch {
+            if let cached = cacheStore.load(key: selection.cacheKey), !cached.isExpired {
+                return MapData(
+                    baseRoutePoints: cached.mapData.baseRoutePoints,
+                    sideTrips: cached.mapData.sideTrips,
+                    pois: cached.mapData.pois,
+                    totalDistanceMeters: cached.mapData.totalDistanceMeters,
+                    usedCache: true
+                )
+            }
+            throw error
+        }
+    }
+
+    private func mapFromResponse(
+        _ response: PlotMapsResponseDTO,
+        formatter: ISO8601DateFormatter,
+        usedCache: Bool
+    ) -> MapData {
+        let baseRoutePoints: [RoutePoint] = (response.baseRoutePoints ?? []).compactMap { point in
+            guard let latitude = point.latitude, let longitude = point.longitude else {
+                return nil
+            }
+            let timestamp = point.timestamp.flatMap { formatter.date(from: $0) }
+            return RoutePoint(latitude: latitude, longitude: longitude, timestamp: timestamp)
+        }
+
+        let sideTrips: [SideTrip] = (response.sideTrips ?? []).compactMap { trip -> SideTrip? in
+            guard let id = trip.id else {
+                return nil
+            }
+            let points: [RoutePoint] = (trip.points ?? []).compactMap { point -> RoutePoint? in
+                guard let latitude = point.latitude, let longitude = point.longitude else {
+                    return nil
+                }
+                let timestamp = point.timestamp.flatMap { formatter.date(from: $0) }
+                return RoutePoint(latitude: latitude, longitude: longitude, timestamp: timestamp)
+            }
+            return SideTrip(id: id, points: points)
+        }
+
+        let pois: [POI] = (response.pois ?? []).compactMap { poi in
+            guard
+                let id = poi.id,
+                let title = poi.title,
+                let latitude = poi.latitude,
+                let longitude = poi.longitude
+            else {
+                return nil
+            }
+
+            return POI(id: id, title: title, latitude: latitude, longitude: longitude)
+        }
+
+        return MapData(
+            baseRoutePoints: baseRoutePoints,
+            sideTrips: sideTrips,
+            pois: pois,
+            totalDistanceMeters: response.totalDistanceMeters ?? 0,
+            usedCache: usedCache
+        )
+    }
+}

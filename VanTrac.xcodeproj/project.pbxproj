@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXFileReference section */
+		A82DF56A2F55C7CA007DABA6 /* Debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Debug.xcconfig; sourceTree = "<group>"; };
+		A82DF56B2F55C7CA007DABA6 /* Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Release.xcconfig; sourceTree = "<group>"; };
 		A8FD300C2F537E300004A72D /* VanTrac.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = VanTrac.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -29,11 +31,21 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		A82DF55C2F55C788007DABA6 /* Config */ = {
+			isa = PBXGroup;
+			children = (
+				A82DF56A2F55C7CA007DABA6 /* Debug.xcconfig */,
+				A82DF56B2F55C7CA007DABA6 /* Release.xcconfig */,
+			);
+			path = Config;
+			sourceTree = "<group>";
+		};
 		A8FD30032F537E300004A72D = {
 			isa = PBXGroup;
 			children = (
 				A8FD300E2F537E300004A72D /* VanTrac */,
 				A8FD300D2F537E300004A72D /* Products */,
+				A82DF55C2F55C788007DABA6 /* Config */,
 			);
 			sourceTree = "<group>";
 		};
@@ -248,6 +260,7 @@
 		};
 		A8FD30182F537E310004A72D /* Debug */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = A82DF56A2F55C7CA007DABA6 /* Debug.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
@@ -259,6 +272,9 @@
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_API_BASE_URL = "$(API_BASE_URL)";
+				INFOPLIST_KEY_REQUEST_TIMEOUT_SECONDS = "$(REQUEST_TIMEOUT_SECONDS)";
+				INFOPLIST_KEY_AUTH_MODE = "$(AUTH_MODE)";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -280,6 +296,7 @@
 		};
 		A8FD30192F537E310004A72D /* Release */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = A82DF56B2F55C7CA007DABA6 /* Release.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
@@ -291,6 +308,9 @@
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_API_BASE_URL = "$(API_BASE_URL)";
+				INFOPLIST_KEY_REQUEST_TIMEOUT_SECONDS = "$(REQUEST_TIMEOUT_SECONDS)";
+				INFOPLIST_KEY_AUTH_MODE = "$(AUTH_MODE)";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				LD_RUNPATH_SEARCH_PATHS = (
