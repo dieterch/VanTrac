@@ -1,0 +1,65 @@
+import Foundation
+import Testing
+@testable import VanTrac
+
+@Suite("DTO decoding")
+struct DTODecodingTests {
+    @Test("TravelsResponseDTO decodes raw array payload with von/bis keys")
+    func decodeTravelsArrayPayload() throws {
+        let json = """
+        [
+          {
+            "id": "a1",
+            "title": "Trip",
+            "deviceId": 2,
+            "von": "2019-05-18T08:32:12.000+0000",
+            "bis": "2019-05-20T10:25:54.000+0000",
+            "distance": 385.5
+          }
+        ]
+        """.data(using: .utf8)!
+
+        let decoded = try JSONDecoder().decode(TravelsResponseDTO.self, from: json)
+        #expect(decoded.travels.count == 1)
+        #expect(decoded.travels.first?.from == "2019-05-18T08:32:12.000+0000")
+        #expect(decoded.travels.first?.to == "2019-05-20T10:25:54.000+0000")
+        #expect(decoded.travels.first?.distanceMeters == 385.5)
+    }
+
+    @Test("PlotMapsResponseDTO decodes polygone and converts distance km->m")
+    func decodePlotMapsPayload() throws {
+        let json = """
+        {
+          "distance": 386.0,
+          "polygone": [
+            { "lat": 47.1, "lng": 11.2, "timestamp": "2019-05-18T08:32:12.000+00:00" },
+            { "lat": 47.2, "lng": 11.3, "timestamp": "2019-05-18T08:33:12.000+00:00" }
+          ]
+        }
+        """.data(using: .utf8)!
+
+        let decoded = try JSONDecoder().decode(PlotMapsResponseDTO.self, from: json)
+        #expect(decoded.baseRoutePoints?.count == 2)
+        #expect(decoded.totalDistanceMeters == 386000.0)
+    }
+
+    @Test("ManualTravelsResponseDTO decodes array with source_device_id/from_date")
+    func decodeManualTravelsPayload() throws {
+        let json = """
+        [
+          {
+            "id": "m1",
+            "title": "Manual",
+            "source_device_id": 2,
+            "from_date": "2019-05-18T08:32:12.000+0000",
+            "to_date": "2019-05-20T10:25:54.000+0000"
+          }
+        ]
+        """.data(using: .utf8)!
+
+        let decoded = try JSONDecoder().decode(ManualTravelsResponseDTO.self, from: json)
+        #expect(decoded.travels.count == 1)
+        #expect(decoded.travels.first?.sourceDeviceId == 2)
+        #expect(decoded.travels.first?.from == "2019-05-18T08:32:12.000+0000")
+    }
+}
