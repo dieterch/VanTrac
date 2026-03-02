@@ -1,31 +1,65 @@
 import Foundation
 
 enum AppConfig {
+    private static let apiBaseURLKey = "API_BASE_URL"
+    private static let requestTimeoutKey = "REQUEST_TIMEOUT_SECONDS"
+    private static let authModeKey = "AUTH_MODE"
+
     static let apiBaseURL: URL = {
-        if let value = Bundle.main.object(forInfoDictionaryKey: "API_BASE_URL") as? String,
+        if let value = ProcessInfo.processInfo.environment[apiBaseURLKey],
            let url = URL(string: value),
            !value.isEmpty {
             return url
         }
-        return URL(string: "http://127.0.0.1:5999")!
+
+        if let value = UserDefaults.standard.string(forKey: apiBaseURLKey),
+           let url = URL(string: value),
+           !value.isEmpty {
+            return url
+        }
+
+        if let value = Bundle.main.object(forInfoDictionaryKey: apiBaseURLKey) as? String,
+           let url = URL(string: value),
+           !value.isEmpty {
+            return url
+        }
+
+        #if DEBUG
+        return URL(string: "http://192.168.15.198:5999")!
+        #else
+        return URL(string: "https://dtraccar.smallfamilybusiness.net")!
+        #endif
     }()
 
     static let requestTimeout: TimeInterval = {
-        if let value = Bundle.main.object(forInfoDictionaryKey: "REQUEST_TIMEOUT_SECONDS") as? String,
+        if let value = ProcessInfo.processInfo.environment[requestTimeoutKey],
            let timeout = TimeInterval(value) {
             return timeout
         }
-        if let value = Bundle.main.object(forInfoDictionaryKey: "REQUEST_TIMEOUT_SECONDS") as? NSNumber {
+
+        if let value = Bundle.main.object(forInfoDictionaryKey: requestTimeoutKey) as? String,
+           let timeout = TimeInterval(value) {
+            return timeout
+        }
+
+        if let value = Bundle.main.object(forInfoDictionaryKey: requestTimeoutKey) as? NSNumber {
             return value.doubleValue
         }
+
         return 30
     }()
 
     static let authMode: String = {
-        if let value = Bundle.main.object(forInfoDictionaryKey: "AUTH_MODE") as? String,
+        if let value = ProcessInfo.processInfo.environment[authModeKey],
            !value.isEmpty {
             return value
         }
+
+        if let value = Bundle.main.object(forInfoDictionaryKey: authModeKey) as? String,
+           !value.isEmpty {
+            return value
+        }
+
         return "cookie"
     }()
 }

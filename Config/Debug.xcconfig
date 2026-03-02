@@ -1,3 +1,4 @@
 API_BASE_URL = http://192.168.15.198:5999
 REQUEST_TIMEOUT_SECONDS = 30
 AUTH_MODE = cookie
+INFOPLIST_KEY_NSAppTransportSecurity_NSAllowsArbitraryLoads = YES

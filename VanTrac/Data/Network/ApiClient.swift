@@ -3,8 +3,10 @@ import Foundation
 actor ApiClient {
     enum ApiError: Error {
         case invalidResponse
-        case statusCode(Int)
+        case statusCode(Int, String?)
         case invalidURL(String)
+        case decodingFailed(String)
+        case transport(URLError, URL)
     }
 
     private let baseURL: URL
@@ -52,21 +54,55 @@ actor ApiClient {
         var request = URLRequest(url: url)
         request.httpMethod = method
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.httpBody = bodyData
 
-        let (data, response) = try await session.data(for: request)
+        let data: Data
+        let response: URLResponse
+
+        do {
+            (data, response) = try await session.data(for: request)
+        } catch let urlError as URLError {
+            throw ApiError.transport(urlError, url)
+        }
+
         guard let http = response as? HTTPURLResponse else {
             throw ApiError.invalidResponse
         }
         guard (200...299).contains(http.statusCode) else {
-            throw ApiError.statusCode(http.statusCode)
+            let serverBody = String(data: data, encoding: .utf8)
+            throw ApiError.statusCode(http.statusCode, serverBody)
         }
 
-        return try decoder.decode(T.self, from: data)
+        do {
+            return try decoder.decode(T.self, from: data)
+        } catch {
+            throw ApiError.decodingFailed(error.localizedDescription)
+        }
     }
 
     private func makeURL(path: String) -> URL? {
         let normalizedPath = path.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
         return baseURL.appendingPathComponent(normalizedPath)
+    }
+}
+
+extension ApiClient.ApiError: LocalizedError {
+    var errorDescription: String? {
+        switch self {
+        case .invalidResponse:
+            return "Invalid server response."
+        case .statusCode(let code, let body):
+            if let body, !body.isEmpty {
+                return "Server returned HTTP \(code): \(body)"
+            }
+            return "Server returned HTTP \(code)."
+        case .invalidURL(let path):
+            return "Invalid API URL for path: \(path)"
+        case .decodingFailed(let message):
+            return "Failed to decode server response: \(message)"
+        case .transport(let urlError, let url):
+            return "Network error at \(url.absoluteString): \(urlError.localizedDescription)"
+        }
     }
 }

@@ -6,21 +6,31 @@
 //
 
 import SwiftUI
-import MapKit
 
 struct ContentView: View {
-    @State private var cameraPosition: MapCameraPosition = .region(
-        MKCoordinateRegion(
-            center: CLLocationCoordinate2D(latitude: 37.3346, longitude: -122.0090),
-            span: MKCoordinateSpan(latitudeDelta: 0.08, longitudeDelta: 0.08)
-        )
-    )
+    private let env = AppEnvironment.live()
+    @State private var navPath: [Route] = []
+
+    enum Route: Hashable {
+        case map(TravelSelection)
+    }
 
     var body: some View {
-        NavigationStack {
-            Map(position: $cameraPosition)
-                .ignoresSafeArea(edges: .bottom)
-                .navigationTitle("VanTrac")
+        NavigationStack(path: $navPath) {
+            TravelsView(
+                viewModel: TravelsViewModel(repository: env.travelRepository)
+            ) { selection in
+                navPath.append(.map(selection))
+            }
+            .navigationDestination(for: Route.self) { route in
+                switch route {
+                case .map(let selection):
+                    MapViewScreen(
+                        viewModel: MapViewModel(repository: env.mapRepository),
+                        selection: selection
+                    )
+                }
+            }
         }
     }
 }

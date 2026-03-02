@@ -40,9 +40,9 @@ struct MapRepositoryImpl: MapRepository {
 
         if let apiError = error as? ApiClient.ApiError {
             switch apiError {
-            case .invalidResponse, .statusCode:
+            case .invalidResponse, .statusCode, .transport:
                 return true
-            case .invalidURL:
+            case .invalidURL, .decodingFailed:
                 return false
             }
         }

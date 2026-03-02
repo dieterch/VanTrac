@@ -1,3 +1,3 @@
-API_BASE_URL = http://192.168.15.198:5999
+API_BASE_URL = https://dtraccar.smallfamilybusiness.net
 REQUEST_TIMEOUT_SECONDS = 30
 AUTH_MODE = cookie
