@@ -119,6 +119,49 @@ struct PlotMapsResponseDTO: Decodable {
     let sideTrips: [SideTripDTO]?
     let pois: [POIDTO]?
     let totalDistanceMeters: Double?
+
+    private enum CodingKeys: String, CodingKey {
+        case baseRoutePoints
+        case polygone
+        case polyline
+        case route
+        case points
+        case sideTrips
+        case sidetrips
+        case sideTripPolylines
+        case pois
+        case pointsOfInterest
+        case distance
+        case totalDistanceMeters
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+
+        baseRoutePoints =
+            try container.decodeIfPresent([RoutePointDTO].self, forKey: .baseRoutePoints)
+            ?? container.decodeIfPresent([RoutePointDTO].self, forKey: .polygone)
+            ?? container.decodeIfPresent([RoutePointDTO].self, forKey: .polyline)
+            ?? container.decodeIfPresent([RoutePointDTO].self, forKey: .route)
+            ?? container.decodeIfPresent([RoutePointDTO].self, forKey: .points)
+
+        sideTrips =
+            try container.decodeIfPresent([SideTripDTO].self, forKey: .sideTrips)
+            ?? container.decodeIfPresent([SideTripDTO].self, forKey: .sidetrips)
+            ?? container.decodeIfPresent([SideTripDTO].self, forKey: .sideTripPolylines)
+
+        pois =
+            try container.decodeIfPresent([POIDTO].self, forKey: .pois)
+            ?? container.decodeIfPresent([POIDTO].self, forKey: .pointsOfInterest)
+
+        if let meters = try container.decodeIfPresent(Double.self, forKey: .totalDistanceMeters) {
+            totalDistanceMeters = meters
+        } else if let kilometers = try container.decodeIfPresent(Double.self, forKey: .distance) {
+            totalDistanceMeters = kilometers * 1000
+        } else {
+            totalDistanceMeters = nil
+        }
+    }
 }
 
 struct ManualTravelDTO: Decodable {

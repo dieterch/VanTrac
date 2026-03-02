@@ -4,6 +4,7 @@ import MapKit
 struct MapViewScreen: View {
     @StateObject private var viewModel: MapViewModel
     @State private var cameraPosition: MapCameraPosition = .automatic
+    @State private var currentRegion: MKCoordinateRegion?
 
     let selection: TravelSelection
 
@@ -13,7 +14,7 @@ struct MapViewScreen: View {
     }
 
     var body: some View {
-        Map(position: $cameraPosition) {
+        Map(position: $cameraPosition, interactionModes: [.pan, .zoom, .pitch, .rotate]) {
             if !baseCoordinates.isEmpty {
                 MapPolyline(coordinates: baseCoordinates)
                     .stroke(.blue, lineWidth: 4)
@@ -28,6 +29,30 @@ struct MapViewScreen: View {
                 Marker(poi.title, coordinate: CLLocationCoordinate2D(latitude: poi.latitude, longitude: poi.longitude))
                     .tint(.red)
             }
+        }
+        .onMapCameraChange { context in
+            currentRegion = context.region
+        }
+        .overlay(alignment: .topTrailing) {
+            VStack(spacing: 8) {
+                Button {
+                    adjustZoom(scale: 0.5)
+                } label: {
+                    Image(systemName: "plus")
+                        .frame(width: 32, height: 32)
+                }
+                .buttonStyle(.bordered)
+
+                Button {
+                    adjustZoom(scale: 2.0)
+                } label: {
+                    Image(systemName: "minus")
+                        .frame(width: 32, height: 32)
+                }
+                .buttonStyle(.bordered)
+            }
+            .padding(.trailing, 12)
+            .padding(.top, 12)
         }
         .overlay {
             if viewModel.isLoading {
@@ -139,6 +164,21 @@ struct MapViewScreen: View {
             span: MKCoordinateSpan(latitudeDelta: latitudeDelta, longitudeDelta: longitudeDelta)
         )
 
+        currentRegion = region
+        cameraPosition = .region(region)
+    }
+
+    private func adjustZoom(scale: Double) {
+        guard var region = currentRegion else {
+            fitCameraToDataIfPossible()
+            return
+        }
+
+        let newLatitudeDelta = max(region.span.latitudeDelta * scale, 0.0005)
+        let newLongitudeDelta = max(region.span.longitudeDelta * scale, 0.0005)
+        region.span = MKCoordinateSpan(latitudeDelta: newLatitudeDelta, longitudeDelta: newLongitudeDelta)
+
+        currentRegion = region
         cameraPosition = .region(region)
     }
 }
