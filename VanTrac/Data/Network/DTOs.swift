@@ -13,10 +13,49 @@ struct TravelDTO: Decodable {
     let from: String?
     let to: String?
     let distanceMeters: Double?
+
+    private enum CodingKeys: String, CodingKey {
+        case id
+        case title
+        case deviceId
+        case from
+        case to
+        case von
+        case bis
+        case distance
+        case distanceMeters
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decodeIfPresent(String.self, forKey: .id)
+        title = try container.decodeIfPresent(String.self, forKey: .title)
+        deviceId = try container.decodeIfPresent(Int.self, forKey: .deviceId)
+        from = try container.decodeIfPresent(String.self, forKey: .from)
+            ?? container.decodeIfPresent(String.self, forKey: .von)
+        to = try container.decodeIfPresent(String.self, forKey: .to)
+            ?? container.decodeIfPresent(String.self, forKey: .bis)
+        distanceMeters = try container.decodeIfPresent(Double.self, forKey: .distanceMeters)
+            ?? container.decodeIfPresent(Double.self, forKey: .distance)
+    }
 }
 
 struct TravelsResponseDTO: Decodable {
-    let travels: [TravelDTO]?
+    let travels: [TravelDTO]
+
+    init(from decoder: Decoder) throws {
+        if let array = try? [TravelDTO](from: decoder) {
+            travels = array
+            return
+        }
+
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        travels = try container.decodeIfPresent([TravelDTO].self, forKey: .travels) ?? []
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case travels
+    }
 }
 
 struct PlotMapsRequestDTO: Encodable {

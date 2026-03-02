@@ -1,3 +1,4 @@
 API_BASE_URL = https://dtraccar.smallfamilybusiness.net
 REQUEST_TIMEOUT_SECONDS = 30
 AUTH_MODE = cookie
+TRAVELS_DEFAULT_DAYS_BACK = 7

@@ -1,5 +1,6 @@
 import Foundation
 import Combine
+import os
 
 @MainActor
 final class MapViewModel: ObservableObject {
@@ -8,6 +9,7 @@ final class MapViewModel: ObservableObject {
     @Published var errorMessage: String?
 
     private let repository: MapRepository
+    private let logger = Logger(subsystem: "VanTrac", category: "Map")
 
     init(repository: MapRepository) {
         self.repository = repository
@@ -21,7 +23,9 @@ final class MapViewModel: ObservableObject {
             mapData = try await repository.loadMapData(selection: selection)
             errorMessage = nil
         } catch {
-            errorMessage = error.localizedDescription
+            let message = error.localizedDescription
+            logger.error("Map load failed: \(message, privacy: .public)")
+            errorMessage = message
         }
     }
 }

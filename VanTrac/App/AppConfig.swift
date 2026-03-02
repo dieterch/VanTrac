@@ -4,6 +4,8 @@ enum AppConfig {
     private static let apiBaseURLKey = "API_BASE_URL"
     private static let requestTimeoutKey = "REQUEST_TIMEOUT_SECONDS"
     private static let authModeKey = "AUTH_MODE"
+    private static let defaultTravelDeviceIDKey = "TRAVELS_DEFAULT_DEVICE_ID"
+    private static let defaultTravelDaysBackKey = "TRAVELS_DEFAULT_DAYS_BACK"
 
     static let apiBaseURL: URL = {
         if let value = ProcessInfo.processInfo.environment[apiBaseURLKey],
@@ -61,5 +63,53 @@ enum AppConfig {
         }
 
         return "cookie"
+    }()
+
+    static let defaultTravelDeviceID: Int? = {
+        if let value = ProcessInfo.processInfo.environment[defaultTravelDeviceIDKey],
+           let parsed = Int(value) {
+            return parsed
+        }
+
+        if let value = UserDefaults.standard.string(forKey: defaultTravelDeviceIDKey),
+           let parsed = Int(value) {
+            return parsed
+        }
+
+        if let value = Bundle.main.object(forInfoDictionaryKey: defaultTravelDeviceIDKey) as? String,
+           let parsed = Int(value) {
+            return parsed
+        }
+
+        if let value = Bundle.main.object(forInfoDictionaryKey: defaultTravelDeviceIDKey) as? NSNumber {
+            return value.intValue
+        }
+
+        #if DEBUG
+        return 4
+        #else
+        return nil
+        #endif
+    }()
+
+    static let defaultTravelDaysBack: Int = {
+        if let value = ProcessInfo.processInfo.environment[defaultTravelDaysBackKey],
+           let parsed = Int(value),
+           parsed > 0 {
+            return parsed
+        }
+
+        if let value = Bundle.main.object(forInfoDictionaryKey: defaultTravelDaysBackKey) as? String,
+           let parsed = Int(value),
+           parsed > 0 {
+            return parsed
+        }
+
+        if let value = Bundle.main.object(forInfoDictionaryKey: defaultTravelDaysBackKey) as? NSNumber,
+           value.intValue > 0 {
+            return value.intValue
+        }
+
+        return 7
     }()
 }

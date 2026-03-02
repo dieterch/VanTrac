@@ -1,5 +1,6 @@
 import Foundation
 import Combine
+import os
 
 @MainActor
 final class TravelsViewModel: ObservableObject {
@@ -9,6 +10,7 @@ final class TravelsViewModel: ObservableObject {
     @Published private(set) var selectedTravelIDs: Set<String> = []
 
     private let repository: TravelRepository
+    private let logger = Logger(subsystem: "VanTrac", category: "Travels")
 
     init(repository: TravelRepository) {
         self.repository = repository
@@ -40,16 +42,30 @@ final class TravelsViewModel: ObservableObject {
     }
 
     func load() async {
+        guard let defaultDeviceID = AppConfig.defaultTravelDeviceID else {
+            let message = "Set TRAVELS_DEFAULT_DEVICE_ID in Debug.xcconfig to load travels."
+            logger.error("Travel load configuration error: \(message, privacy: .public)")
+            errorMessage = message
+            travels = []
+            return
+        }
+
         isLoading = true
         defer { isLoading = false }
 
+        let toDate = Date()
+        let fromDate = Calendar.current.date(byAdding: .day, value: -AppConfig.defaultTravelDaysBack, to: toDate) ?? toDate
+        let filter = TravelFilter(deviceId: defaultDeviceID, from: fromDate, to: toDate)
+
         do {
-            travels = try await repository.loadTravels(filter: .all)
+            travels = try await repository.loadTravels(filter: filter)
             let validIDs = Set(travels.map(\.id))
             selectedTravelIDs = selectedTravelIDs.intersection(validIDs)
             errorMessage = nil
         } catch {
-            errorMessage = error.localizedDescription
+            let message = error.localizedDescription
+            logger.error("Travel load failed: \(message, privacy: .public)")
+            errorMessage = message
         }
     }
 

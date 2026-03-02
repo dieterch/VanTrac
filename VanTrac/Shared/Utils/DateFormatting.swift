@@ -1,26 +1,29 @@
 import Foundation
 
 enum DateFormatting {
-    nonisolated static let internetDateTimeWithFractionalSeconds: ISO8601DateFormatter = {
-        let formatter = ISO8601DateFormatter()
-        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        return formatter
-    }()
-
-    nonisolated static let internetDateTime: ISO8601DateFormatter = {
-        let formatter = ISO8601DateFormatter()
-        formatter.formatOptions = [.withInternetDateTime]
-        return formatter
-    }()
-
     nonisolated static func parseServerDate(_ value: String) -> Date? {
-        if let date = internetDateTimeWithFractionalSeconds.date(from: value) {
+        let isoWithFractional = ISO8601DateFormatter()
+        isoWithFractional.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        if let date = isoWithFractional.date(from: value) {
             return date
         }
-        return internetDateTime.date(from: value)
+
+        let iso = ISO8601DateFormatter()
+        iso.formatOptions = [.withInternetDateTime]
+        if let date = iso.date(from: value) {
+            return date
+        }
+
+        let legacy = DateFormatter()
+        legacy.locale = Locale(identifier: "en_US_POSIX")
+        legacy.timeZone = TimeZone(secondsFromGMT: 0)
+        legacy.dateFormat = "yyyy-MM-dd'T'HH:mm:ss.SSSZ"
+        return legacy.date(from: value)
     }
 
     nonisolated static func encodeServerDate(_ date: Date) -> String {
-        internetDateTime.string(from: date)
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime]
+        return formatter.string(from: date)
     }
 }
