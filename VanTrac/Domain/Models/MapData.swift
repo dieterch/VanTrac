@@ -15,3 +15,5 @@ struct MapData: Hashable {
         usedCache: false
     )
 }
+
+nonisolated extension MapData: Codable {}

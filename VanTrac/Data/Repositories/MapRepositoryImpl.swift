@@ -15,10 +15,10 @@ struct MapRepositoryImpl: MapRepository {
 
             let response: PlotMapsResponseDTO = try await api.request(Endpoints.plotMaps, method: "POST", body: body)
             let fresh = mapFromResponse(response, usedCache: false)
-            cacheStore.save(mapData: fresh, key: selection.cacheKey)
+            await cacheStore.save(mapData: fresh, key: selection.cacheKey)
             return fresh
         } catch {
-            if let cached = cacheStore.load(key: selection.cacheKey), !cached.isExpired {
+            if let cached = await cacheStore.load(key: selection.cacheKey), !cached.isExpired {
                 return MapData(
                     baseRoutePoints: cached.mapData.baseRoutePoints,
                     sideTrips: cached.mapData.sideTrips,

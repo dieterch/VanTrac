@@ -10,3 +10,5 @@ struct RoutePoint: Hashable {
         CLLocationCoordinate2D(latitude: latitude, longitude: longitude)
     }
 }
+
+nonisolated extension RoutePoint: Codable {}

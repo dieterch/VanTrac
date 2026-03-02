@@ -6,3 +6,5 @@ struct POI: Identifiable, Hashable {
     let latitude: Double
     let longitude: Double
 }
+
+nonisolated extension POI: Codable {}

@@ -7,7 +7,7 @@ struct AppEnvironment {
 
     static func live() -> AppEnvironment {
         let apiClient = ApiClient(baseURL: AppConfig.apiBaseURL, timeout: AppConfig.requestTimeout)
-        let cacheStore = TravelCacheStore()
+        let cacheStore = TravelCacheStore(coreDataStack: CoreDataStack.shared)
         let travelRepository = TravelRepositoryImpl(api: apiClient)
         let mapRepository = MapRepositoryImpl(api: apiClient, cacheStore: cacheStore)
 
