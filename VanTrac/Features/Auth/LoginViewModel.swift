@@ -1,5 +1,6 @@
 import Foundation
 import Combine
+import os
 
 @MainActor
 final class LoginViewModel: ObservableObject {
@@ -9,6 +10,7 @@ final class LoginViewModel: ObservableObject {
     @Published var errorMessage: String?
 
     private let repository: AuthRepository
+    private let logger = Logger(subsystem: "VanTrac", category: "Auth")
 
     init(repository: AuthRepository) {
         self.repository = repository
@@ -31,8 +33,14 @@ final class LoginViewModel: ObservableObject {
         do {
             _ = try await repository.login(username: username, password: password)
             errorMessage = nil
+            logger.info("Mobile login succeeded for user: \(self.username, privacy: .private(mask: .hash))")
             return true
         } catch {
+            if let apiError = error as? ApiClient.ApiError {
+                logger.error("Mobile login failed with API error: \(String(describing: apiError), privacy: .public)")
+            } else {
+                logger.error("Mobile login failed with error: \(error.localizedDescription, privacy: .public)")
+            }
             errorMessage = error.localizedDescription
             return false
         }

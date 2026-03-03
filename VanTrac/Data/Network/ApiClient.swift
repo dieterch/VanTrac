@@ -1,4 +1,5 @@
 import Foundation
+import os
 
 actor ApiClient {
     enum ApiError: Error {
@@ -14,6 +15,7 @@ actor ApiClient {
     private let baseURL: URL
     private let session: URLSession
     private var bearerToken: String?
+    private let logger = Logger(subsystem: "VanTrac", category: "API")
     private let encoder = JSONEncoder()
     private let decoder: JSONDecoder = {
         let decoder = JSONDecoder()
@@ -68,17 +70,28 @@ actor ApiClient {
         }
         request.httpBody = bodyData
 
+        let isLoginRequest = path == "/api/mobile/auth/login"
+        if isLoginRequest {
+            logger.info("Request start: \(method, privacy: .public) \(url.absoluteString, privacy: .public)")
+        }
+
         let data: Data
         let response: URLResponse
 
         do {
             (data, response) = try await session.data(for: request)
         } catch let urlError as URLError {
+            if isLoginRequest {
+                logger.error("Request transport failure: \(method, privacy: .public) \(url.absoluteString, privacy: .public) code=\(urlError.code.rawValue, privacy: .public) message=\(urlError.localizedDescription, privacy: .public)")
+            }
             throw ApiError.transport(urlError, url)
         }
 
         guard let http = response as? HTTPURLResponse else {
             throw ApiError.invalidResponse
+        }
+        if isLoginRequest {
+            logger.info("Request response: \(method, privacy: .public) \(url.absoluteString, privacy: .public) status=\(http.statusCode, privacy: .public)")
         }
         if (300...399).contains(http.statusCode) {
             let redirectURL = redirectURL(from: http, relativeTo: url)
