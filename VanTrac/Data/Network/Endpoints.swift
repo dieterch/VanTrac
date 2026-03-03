@@ -8,4 +8,9 @@ enum Endpoints {
     static let manualPOIs = "/api/manual-pois"
     static let manualRoute = "/api/manual-route"
     static let events = "/api/events"
+
+    static func wordpressPosts(key: String) -> String {
+        let encoded = key.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? key
+        return "/api/wordpress/posts/\(encoded)"
+    }
 }

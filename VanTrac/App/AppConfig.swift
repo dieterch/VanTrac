@@ -15,22 +15,16 @@ enum AppConfig {
             return url
         }
 
-        if let value = UserDefaults.standard.string(forKey: apiBaseURLKey),
-           let url = URL(string: value),
-           !value.isEmpty {
-            return url
-        }
-
         if let value = Bundle.main.object(forInfoDictionaryKey: apiBaseURLKey) as? String,
            let url = URL(string: value),
            !value.isEmpty {
             return url
         }
 
-        // fallback ?
         #if DEBUG
-        // return URL(string: "http://192.168.15.198:5999")!
-        return URL(string: "https://dtraccar.home.smallfamilybusiness.net")!
+        let fallback = URL(string: "https://dtraccarcodex.home.smallfamilybusiness.net")!
+        NSLog("Missing API_BASE_URL in Info.plist and Launch Environment. Using debug fallback: %@", fallback.absoluteString)
+        return fallback
         #else
         return URL(string: "https://dtraccar.smallfamilybusiness.net")!
         #endif

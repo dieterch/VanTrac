@@ -29,6 +29,7 @@ actor ApiClient {
 
         let config = URLSessionConfiguration.default
         config.timeoutIntervalForRequest = timeout
+        config.waitsForConnectivity = true
         config.httpCookieStorage = HTTPCookieStorage.shared
         config.httpShouldSetCookies = true
 

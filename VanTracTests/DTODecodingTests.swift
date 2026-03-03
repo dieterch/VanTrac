@@ -36,9 +36,23 @@ struct DTODecodingTests {
             { "lat": 47.2, "lng": 11.3, "timestamp": "2019-05-18T08:33:12.000+00:00" }
           ],
           "locations": [
-            { "id": "start", "label": "Start", "lat": 47.1, "lng": 11.2 },
+            {
+              "id": "start",
+              "key": "loc-start",
+              "label": "Start",
+              "lat": 47.1,
+              "lng": 11.2,
+              "wordpressPosts": [
+                { "link": "https://example.com/post-inline" }
+              ]
+            },
             { "name": "Fuel", "latitude": "47.15", "longitude": "11.25" }
-          ]
+          ],
+          "wordpressPosts": {
+            "loc-start": [
+              { "link": "https://example.com/post-a" }
+            ]
+          }
         }
         """.data(using: .utf8)!
 
@@ -47,7 +61,10 @@ struct DTODecodingTests {
         #expect(decoded.totalDistanceMeters == 386000.0)
         #expect(decoded.markerLocations?.count == 2)
         #expect(decoded.markerLocations?.first?.title == "Start")
+        #expect(decoded.markerLocations?.first?.key == "loc-start")
+        #expect(decoded.markerLocations?.first?.wordpressPosts?.first?.link == "https://example.com/post-inline")
         #expect(decoded.markerLocations?.last?.latitude == 47.15)
+        #expect(decoded.wordpressPosts?["loc-start"]?.first?.link == "https://example.com/post-a")
     }
 
     @Test("ManualTravelsResponseDTO decodes array with source_device_id/from_date")

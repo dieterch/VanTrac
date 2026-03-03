@@ -129,9 +129,12 @@ struct POIDTO: Decodable {
 
 struct MarkerLocationDTO: Decodable {
     let id: String?
+    let key: String?
     let title: String?
     let latitude: Double?
     let longitude: Double?
+    let link: String?
+    let wordpressPosts: [WordPressPostDTO]?
 
     private struct DynamicCodingKey: CodingKey {
         var stringValue: String
@@ -152,9 +155,12 @@ struct MarkerLocationDTO: Decodable {
         let container = try decoder.container(keyedBy: DynamicCodingKey.self)
 
         id = Self.decodeString(forKeys: ["id", "key", "locationId"], from: container)
+        key = Self.decodeString(forKeys: ["key", "id", "locationId"], from: container)
         title = Self.decodeString(forKeys: ["title", "name", "label", "address"], from: container)
         latitude = Self.decodeDouble(forKeys: ["latitude", "lat"], from: container)
         longitude = Self.decodeDouble(forKeys: ["longitude", "lng", "lon"], from: container)
+        link = Self.decodeString(forKeys: ["link", "url", "wordpressLink"], from: container)
+        wordpressPosts = Self.decodeWordPressPosts(from: container)
     }
 
     private static func decodeString(
@@ -202,6 +208,25 @@ struct MarkerLocationDTO: Decodable {
         }
         return nil
     }
+
+    private static func decodeWordPressPosts(
+        from container: KeyedDecodingContainer<DynamicCodingKey>
+    ) -> [WordPressPostDTO]? {
+        let keys = ["wordpressPosts", "posts", "wordpress_posts"]
+        for key in keys {
+            guard let codingKey = DynamicCodingKey(stringValue: key) else {
+                continue
+            }
+            if let posts = try? container.decodeIfPresent([WordPressPostDTO].self, forKey: codingKey) {
+                return posts
+            }
+        }
+        return nil
+    }
+}
+
+struct WordPressPostDTO: Decodable {
+    let link: String?
 }
 
 struct PlotMapsResponseDTO: Decodable {
@@ -209,6 +234,7 @@ struct PlotMapsResponseDTO: Decodable {
     let sideTrips: [SideTripDTO]?
     let pois: [POIDTO]?
     let markerLocations: [MarkerLocationDTO]?
+    let wordpressPosts: [String: [WordPressPostDTO]]?
     let totalDistanceMeters: Double?
 
     private enum CodingKeys: String, CodingKey {
@@ -223,6 +249,7 @@ struct PlotMapsResponseDTO: Decodable {
         case pois
         case pointsOfInterest
         case locations
+        case wordpressPosts
         case distance
         case totalDistanceMeters
     }
@@ -247,6 +274,7 @@ struct PlotMapsResponseDTO: Decodable {
             ?? container.decodeIfPresent([POIDTO].self, forKey: .pointsOfInterest)
 
         markerLocations = try container.decodeIfPresent([MarkerLocationDTO].self, forKey: .locations)
+        wordpressPosts = try container.decodeIfPresent([String: [WordPressPostDTO]].self, forKey: .wordpressPosts)
 
         if let meters = try container.decodeIfPresent(Double.self, forKey: .totalDistanceMeters) {
             totalDistanceMeters = meters

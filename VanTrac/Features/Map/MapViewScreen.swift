@@ -2,6 +2,7 @@ import SwiftUI
 import MapKit
 
 struct MapViewScreen: View {
+    @Environment(\.openURL) private var openURL
     @StateObject private var viewModel: MapViewModel
     @State private var cameraPosition: MapCameraPosition = .automatic
     @State private var currentRegion: MKCoordinateRegion?
@@ -31,8 +32,22 @@ struct MapViewScreen: View {
             }
 
             ForEach(viewModel.mapData.markerLocations) { marker in
-                Marker(marker.title, coordinate: marker.coordinate)
-                    .tint(.green)
+                Annotation(marker.title, coordinate: marker.coordinate, anchor: .bottom) {
+                    Button {
+                        Task {
+                            await viewModel.didTapMarker(marker) { url in
+                                openURL(url)
+                            }
+                        }
+                    } label: {
+                        Image(systemName: "mappin.circle.fill")
+                            .font(.system(size: 18.2, weight: .semibold))
+                            .foregroundStyle(.white, .teal.opacity(0.75))
+                            .padding(6)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
             }
         }
         .onMapCameraChange { context in
@@ -64,6 +79,16 @@ struct MapViewScreen: View {
                 ProgressView("Loading map...")
                     .padding()
                     .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 12))
+            }
+        }
+        .overlay(alignment: .top) {
+            if let markerMessage = viewModel.markerMessage {
+                Text(markerMessage)
+                    .font(.footnote)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 8)
+                    .background(.ultraThinMaterial, in: Capsule())
+                    .padding(.top, 8)
             }
         }
         .safeAreaInset(edge: .top) {

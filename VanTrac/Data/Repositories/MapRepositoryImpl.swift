@@ -34,6 +34,17 @@ struct MapRepositoryImpl: MapRepository {
         }
     }
 
+    func loadWordPressPosts(markerKey: String) async throws -> [WordPressPost] {
+        let endpoint = Endpoints.wordpressPosts(key: markerKey)
+        let posts: [WordPressPostDTO] = try await api.request(endpoint, method: "GET")
+        return posts.compactMap { dto in
+            guard let link = dto.link?.trimmingCharacters(in: .whitespacesAndNewlines), !link.isEmpty else {
+                return nil
+            }
+            return WordPressPost(link: link)
+        }
+    }
+
     private func shouldFallbackToCache(for error: Error) -> Bool {
         if error is URLError {
             return true
@@ -96,13 +107,16 @@ struct MapRepositoryImpl: MapRepository {
             }
 
             let resolvedID = location.id ?? "\(latitude),\(longitude)"
+            let resolvedKey = location.key?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
             let resolvedTitle = location.title?.trimmingCharacters(in: .whitespacesAndNewlines)
             let title = (resolvedTitle?.isEmpty == false) ? (resolvedTitle ?? "Marker") : "Marker"
+
             return MapMarker(
                 id: resolvedID,
+                key: resolvedKey,
                 title: title,
-                latitude: latitude,
-                longitude: longitude
+                lat: latitude,
+                lng: longitude
             )
         }
 

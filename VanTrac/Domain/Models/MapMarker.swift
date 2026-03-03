@@ -3,12 +3,13 @@ import CoreLocation
 
 struct MapMarker: Identifiable, Hashable {
     let id: String
+    let key: String
     let title: String
-    let latitude: Double
-    let longitude: Double
+    let lat: Double
+    let lng: Double
 
     var coordinate: CLLocationCoordinate2D {
-        CLLocationCoordinate2D(latitude: latitude, longitude: longitude)
+        CLLocationCoordinate2D(latitude: lat, longitude: lng)
     }
 }
 
