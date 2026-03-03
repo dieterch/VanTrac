@@ -27,11 +27,14 @@ enum AppConfig {
             return url
         }
 
+        // fallback ?
         #if DEBUG
-        return URL(string: "http://192.168.15.198:5999")!
+        // return URL(string: "http://192.168.15.198:5999")!
+        return URL(string: "https://dtraccar.home.smallfamilybusiness.net")!
         #else
         return URL(string: "https://dtraccar.smallfamilybusiness.net")!
         #endif
+
     }()
 
     static let requestTimeout: TimeInterval = {
