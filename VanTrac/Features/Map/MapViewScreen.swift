@@ -29,6 +29,11 @@ struct MapViewScreen: View {
                 Marker(poi.title, coordinate: CLLocationCoordinate2D(latitude: poi.latitude, longitude: poi.longitude))
                     .tint(.red)
             }
+
+            ForEach(viewModel.mapData.markerLocations) { marker in
+                Marker(marker.title, coordinate: marker.coordinate)
+                    .tint(.green)
+            }
         }
         .onMapCameraChange { context in
             currentRegion = context.region
@@ -118,7 +123,8 @@ struct MapViewScreen: View {
         let poiCoordinates = viewModel.mapData.pois.map {
             CLLocationCoordinate2D(latitude: $0.latitude, longitude: $0.longitude)
         }
-        return baseCoordinates + sideTripPolylines.flatMap { $0 } + poiCoordinates
+        let markerCoordinates = viewModel.mapData.markerLocations.map(\.coordinate)
+        return baseCoordinates + sideTripPolylines.flatMap { $0 } + poiCoordinates + markerCoordinates
     }
 
     private var distanceLabel: String {

@@ -34,6 +34,10 @@ struct DTODecodingTests {
           "polygone": [
             { "lat": 47.1, "lng": 11.2, "timestamp": "2019-05-18T08:32:12.000+00:00" },
             { "lat": 47.2, "lng": 11.3, "timestamp": "2019-05-18T08:33:12.000+00:00" }
+          ],
+          "locations": [
+            { "id": "start", "label": "Start", "lat": 47.1, "lng": 11.2 },
+            { "name": "Fuel", "latitude": "47.15", "longitude": "11.25" }
           ]
         }
         """.data(using: .utf8)!
@@ -41,6 +45,9 @@ struct DTODecodingTests {
         let decoded = try JSONDecoder().decode(PlotMapsResponseDTO.self, from: json)
         #expect(decoded.baseRoutePoints?.count == 2)
         #expect(decoded.totalDistanceMeters == 386000.0)
+        #expect(decoded.markerLocations?.count == 2)
+        #expect(decoded.markerLocations?.first?.title == "Start")
+        #expect(decoded.markerLocations?.last?.latitude == 47.15)
     }
 
     @Test("ManualTravelsResponseDTO decodes array with source_device_id/from_date")

@@ -4,6 +4,7 @@ struct MapData: Hashable {
     let baseRoutePoints: [RoutePoint]
     let sideTrips: [SideTrip]
     let pois: [POI]
+    let markerLocations: [MapMarker]
     let totalDistanceMeters: Double
     let usedCache: Bool
 
@@ -11,6 +12,7 @@ struct MapData: Hashable {
         baseRoutePoints: [],
         sideTrips: [],
         pois: [],
+        markerLocations: [],
         totalDistanceMeters: 0,
         usedCache: false
     )

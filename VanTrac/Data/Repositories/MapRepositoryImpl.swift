@@ -25,6 +25,7 @@ struct MapRepositoryImpl: MapRepository {
                     baseRoutePoints: cached.mapData.baseRoutePoints,
                     sideTrips: cached.mapData.sideTrips,
                     pois: cached.mapData.pois,
+                    markerLocations: cached.mapData.markerLocations,
                     totalDistanceMeters: cached.mapData.totalDistanceMeters,
                     usedCache: true
                 )
@@ -89,10 +90,27 @@ struct MapRepositoryImpl: MapRepository {
             return POI(id: id, title: title, latitude: latitude, longitude: longitude)
         }
 
+        let markerLocations: [MapMarker] = (response.markerLocations ?? []).compactMap { location in
+            guard let latitude = location.latitude, let longitude = location.longitude else {
+                return nil
+            }
+
+            let resolvedID = location.id ?? "\(latitude),\(longitude)"
+            let resolvedTitle = location.title?.trimmingCharacters(in: .whitespacesAndNewlines)
+            let title = (resolvedTitle?.isEmpty == false) ? (resolvedTitle ?? "Marker") : "Marker"
+            return MapMarker(
+                id: resolvedID,
+                title: title,
+                latitude: latitude,
+                longitude: longitude
+            )
+        }
+
         return MapData(
             baseRoutePoints: baseRoutePoints,
             sideTrips: sideTrips,
             pois: pois,
+            markerLocations: markerLocations,
             totalDistanceMeters: response.totalDistanceMeters ?? 0,
             usedCache: usedCache
         )

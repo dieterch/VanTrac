@@ -127,10 +127,88 @@ struct POIDTO: Decodable {
     let longitude: Double?
 }
 
+struct MarkerLocationDTO: Decodable {
+    let id: String?
+    let title: String?
+    let latitude: Double?
+    let longitude: Double?
+
+    private struct DynamicCodingKey: CodingKey {
+        var stringValue: String
+        var intValue: Int?
+
+        init?(stringValue: String) {
+            self.stringValue = stringValue
+            self.intValue = nil
+        }
+
+        init?(intValue: Int) {
+            self.stringValue = "\(intValue)"
+            self.intValue = intValue
+        }
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: DynamicCodingKey.self)
+
+        id = Self.decodeString(forKeys: ["id", "key", "locationId"], from: container)
+        title = Self.decodeString(forKeys: ["title", "name", "label", "address"], from: container)
+        latitude = Self.decodeDouble(forKeys: ["latitude", "lat"], from: container)
+        longitude = Self.decodeDouble(forKeys: ["longitude", "lng", "lon"], from: container)
+    }
+
+    private static func decodeString(
+        forKeys keys: [String],
+        from container: KeyedDecodingContainer<DynamicCodingKey>
+    ) -> String? {
+        for key in keys {
+            guard let codingKey = DynamicCodingKey(stringValue: key) else {
+                continue
+            }
+            do {
+                if let value = try container.decodeIfPresent(String.self, forKey: codingKey) {
+                    return value
+                }
+            } catch {
+                continue
+            }
+        }
+        return nil
+    }
+
+    private static func decodeDouble(
+        forKeys keys: [String],
+        from container: KeyedDecodingContainer<DynamicCodingKey>
+    ) -> Double? {
+        for key in keys {
+            guard let codingKey = DynamicCodingKey(stringValue: key) else {
+                continue
+            }
+            do {
+                if let value = try container.decodeIfPresent(Double.self, forKey: codingKey) {
+                    return value
+                }
+            } catch {
+                // Fallback for servers encoding coordinates as strings.
+                do {
+                    if let stringValue = try container.decodeIfPresent(String.self, forKey: codingKey),
+                       let value = Double(stringValue) {
+                        return value
+                    }
+                } catch {
+                    continue
+                }
+            }
+        }
+        return nil
+    }
+}
+
 struct PlotMapsResponseDTO: Decodable {
     let baseRoutePoints: [RoutePointDTO]?
     let sideTrips: [SideTripDTO]?
     let pois: [POIDTO]?
+    let markerLocations: [MarkerLocationDTO]?
     let totalDistanceMeters: Double?
 
     private enum CodingKeys: String, CodingKey {
@@ -144,6 +222,7 @@ struct PlotMapsResponseDTO: Decodable {
         case sideTripPolylines
         case pois
         case pointsOfInterest
+        case locations
         case distance
         case totalDistanceMeters
     }
@@ -166,6 +245,8 @@ struct PlotMapsResponseDTO: Decodable {
         pois =
             try container.decodeIfPresent([POIDTO].self, forKey: .pois)
             ?? container.decodeIfPresent([POIDTO].self, forKey: .pointsOfInterest)
+
+        markerLocations = try container.decodeIfPresent([MarkerLocationDTO].self, forKey: .locations)
 
         if let meters = try container.decodeIfPresent(Double.self, forKey: .totalDistanceMeters) {
             totalDistanceMeters = meters
