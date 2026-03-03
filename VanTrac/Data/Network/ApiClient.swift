@@ -3,7 +3,7 @@ import Foundation
 actor ApiClient {
     enum ApiError: Error {
         case invalidResponse
-        case statusCode(Int, String?)
+        case statusCode(Int, String?, URL)
         case invalidURL(String)
         case decodingFailed(String)
         case transport(URLError, URL)
@@ -71,7 +71,7 @@ actor ApiClient {
         }
         guard (200...299).contains(http.statusCode) else {
             let serverBody = String(data: data, encoding: .utf8)
-            throw ApiError.statusCode(http.statusCode, serverBody)
+            throw ApiError.statusCode(http.statusCode, serverBody, url)
         }
 
         do {
@@ -92,11 +92,11 @@ extension ApiClient.ApiError: LocalizedError {
         switch self {
         case .invalidResponse:
             return "Invalid server response."
-        case .statusCode(let code, let body):
+        case .statusCode(let code, let body, let url):
             if let body, !body.isEmpty {
-                return "Server returned HTTP \(code): \(body)"
+                return "Server returned HTTP \(code) at \(url.absoluteString): \(body)"
             }
-            return "Server returned HTTP \(code)."
+            return "Server returned HTTP \(code) at \(url.absoluteString)."
         case .invalidURL(let path):
             return "Invalid API URL for path: \(path)"
         case .decodingFailed(let message):
