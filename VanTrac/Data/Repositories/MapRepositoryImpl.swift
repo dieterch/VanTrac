@@ -42,7 +42,7 @@ struct MapRepositoryImpl: MapRepository {
             switch apiError {
             case .invalidResponse, .statusCode, .transport:
                 return true
-            case .invalidURL, .decodingFailed:
+            case .unauthorized, .authenticationRequired, .invalidURL, .decodingFailed:
                 return false
             }
         }

@@ -3,7 +3,9 @@ import Foundation
 actor ApiClient {
     enum ApiError: Error {
         case invalidResponse
+        case unauthorized(URL, String?)
         case statusCode(Int, String?, URL)
+        case authenticationRequired(URL, URL?)
         case invalidURL(String)
         case decodingFailed(String)
         case transport(URLError, URL)
@@ -11,6 +13,7 @@ actor ApiClient {
 
     private let baseURL: URL
     private let session: URLSession
+    private var bearerToken: String?
     private let encoder = JSONEncoder()
     private let decoder: JSONDecoder = {
         let decoder = JSONDecoder()
@@ -18,8 +21,9 @@ actor ApiClient {
         return decoder
     }()
 
-    init(baseURL: URL, timeout: TimeInterval = 30) {
+    init(baseURL: URL, timeout: TimeInterval = 30, bearerToken: String? = nil) {
         self.baseURL = baseURL
+        self.bearerToken = bearerToken
 
         let config = URLSessionConfiguration.default
         config.timeoutIntervalForRequest = timeout
@@ -27,6 +31,10 @@ actor ApiClient {
         config.httpShouldSetCookies = true
 
         self.session = URLSession(configuration: config)
+    }
+
+    func setBearerToken(_ token: String?) {
+        bearerToken = token
     }
 
     func request<T: Decodable>(_ path: String, method: String = "GET") async throws -> T {
@@ -55,6 +63,9 @@ actor ApiClient {
         request.httpMethod = method
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
+        if let bearerToken, !bearerToken.isEmpty {
+            request.setValue("Bearer \(bearerToken)", forHTTPHeaderField: "Authorization")
+        }
         request.httpBody = bodyData
 
         let data: Data
@@ -68,6 +79,17 @@ actor ApiClient {
 
         guard let http = response as? HTTPURLResponse else {
             throw ApiError.invalidResponse
+        }
+        if (300...399).contains(http.statusCode) {
+            let redirectURL = redirectURL(from: http, relativeTo: url)
+            if isAuthenticationRedirect(redirectURL) {
+                throw ApiError.authenticationRequired(url, redirectURL)
+            }
+        }
+        if http.statusCode == 401 {
+            let serverBody = String(data: data, encoding: .utf8)
+            NotificationCenter.default.post(name: Notification.Name("ApiClientUnauthorized"), object: nil)
+            throw ApiError.unauthorized(url, serverBody)
         }
         guard (200...299).contains(http.statusCode) else {
             let serverBody = String(data: data, encoding: .utf8)
@@ -85,6 +107,19 @@ actor ApiClient {
         let normalizedPath = path.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
         return baseURL.appendingPathComponent(normalizedPath)
     }
+
+    private func redirectURL(from response: HTTPURLResponse, relativeTo requestURL: URL) -> URL? {
+        guard let location = response.value(forHTTPHeaderField: "Location"), !location.isEmpty else {
+            return nil
+        }
+        return URL(string: location, relativeTo: requestURL)?.absoluteURL
+    }
+
+    private func isAuthenticationRedirect(_ redirectURL: URL?) -> Bool {
+        guard let redirectURL else { return false }
+        let host = redirectURL.host?.lowercased() ?? ""
+        return host.contains("authelia") || redirectURL.absoluteString.lowercased().contains("authelia")
+    }
 }
 
 extension ApiClient.ApiError: LocalizedError {
@@ -92,6 +127,16 @@ extension ApiClient.ApiError: LocalizedError {
         switch self {
         case .invalidResponse:
             return "Invalid server response."
+        case .unauthorized(let requestURL, let body):
+            if let body, !body.isEmpty {
+                return "Unauthorized at \(requestURL.absoluteString): \(body)"
+            }
+            return "Unauthorized at \(requestURL.absoluteString)."
+        case .authenticationRequired(let requestURL, let redirectURL):
+            if let redirectURL {
+                return "Authentication required for \(requestURL.absoluteString). Redirected to \(redirectURL.absoluteString)."
+            }
+            return "Authentication required for \(requestURL.absoluteString)."
         case .statusCode(let code, let body, let url):
             if let body, !body.isEmpty {
                 return "Server returned HTTP \(code) at \(url.absoluteString): \(body)"
