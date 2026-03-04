@@ -112,12 +112,30 @@ struct MapViewScreen: View {
         }
         #endif
         .safeAreaInset(edge: .bottom) {
-            HStack {
-                Text("Distance")
-                    .foregroundStyle(.secondary)
-                Spacer()
-                Text(distanceLabel)
-                    .fontWeight(.semibold)
+            VStack(spacing: 6) {
+                HStack {
+                    Text("Start")
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    Text(startDateLabel)
+                        .fontWeight(.semibold)
+                }
+
+                HStack {
+                    Text("End")
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    Text(endDateLabel)
+                        .fontWeight(.semibold)
+                }
+
+                HStack {
+                    Text("Distance")
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    Text(distanceLabel)
+                        .fontWeight(.semibold)
+                }
             }
             .padding()
             .background(.ultraThinMaterial)
@@ -190,6 +208,21 @@ struct MapViewScreen: View {
         formatter.numberFormatter.maximumFractionDigits = 1
         formatter.numberFormatter.minimumFractionDigits = 1
         return formatter.string(from: measurement)
+    }
+
+    private var startDateLabel: String {
+        travelDateFormatter.string(from: selection.from)
+    }
+
+    private var endDateLabel: String {
+        travelDateFormatter.string(from: selection.to)
+    }
+
+    private var travelDateFormatter: DateFormatter {
+        let formatter = DateFormatter()
+        formatter.dateStyle = .medium
+        formatter.timeStyle = .short
+        return formatter
     }
 
     private func fitCameraToDataIfPossible() {
