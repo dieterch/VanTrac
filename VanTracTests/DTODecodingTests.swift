@@ -86,4 +86,29 @@ struct DTODecodingTests {
         #expect(decoded.travels.first?.sourceDeviceId == 2)
         #expect(decoded.travels.first?.from == "2019-05-18T08:32:12.000+0000")
     }
+
+    @Test("ManualPOIsResponseDTO decodes poi_key with numeric id")
+    func decodeManualPOIsPayload() throws {
+        let json = """
+        {
+          "success": true,
+          "pois": [
+            {
+              "id": 1,
+              "poi_key": "marker507989M11075",
+              "latitude": 50.798937162772965,
+              "longitude": -1.1075592041015625,
+              "address": "Portsmouth"
+            }
+          ]
+        }
+        """.data(using: .utf8)!
+
+        let decoded = try JSONDecoder().decode(ManualPOIsResponseDTO.self, from: json)
+        #expect(decoded.success == true)
+        #expect(decoded.pois.count == 1)
+        #expect(decoded.pois.first?.id == "1")
+        #expect(decoded.pois.first?.key == "marker507989M11075")
+        #expect(decoded.pois.first?.latitude == 50.798937162772965)
+    }
 }

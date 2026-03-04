@@ -335,8 +335,124 @@ struct ManualTravelsResponseDTO: Decodable {
     }
 }
 
+struct ManualPOIDTO: Decodable {
+    let id: String?
+    let key: String?
+    let latitude: Double?
+    let longitude: Double?
+    let title: String?
+    let address: String?
+
+    private struct DynamicCodingKey: CodingKey {
+        var stringValue: String
+        var intValue: Int?
+
+        init?(stringValue: String) {
+            self.stringValue = stringValue
+            self.intValue = nil
+        }
+
+        init?(intValue: Int) {
+            self.stringValue = "\(intValue)"
+            self.intValue = intValue
+        }
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: DynamicCodingKey.self)
+        id = Self.decodeString(forKeys: ["id"], from: container)
+        key = Self.decodeString(forKeys: ["poi_key", "key"], from: container)
+        latitude = Self.decodeDouble(forKeys: ["latitude", "lat"], from: container)
+        longitude = Self.decodeDouble(forKeys: ["longitude", "lng", "lon"], from: container)
+        title = Self.decodeString(forKeys: ["title", "name", "label"], from: container)
+        address = Self.decodeString(forKeys: ["address"], from: container)
+    }
+
+    private static func decodeString(
+        forKeys keys: [String],
+        from container: KeyedDecodingContainer<DynamicCodingKey>
+    ) -> String? {
+        for key in keys {
+            guard let codingKey = DynamicCodingKey(stringValue: key) else {
+                continue
+            }
+
+            do {
+                if let value = try container.decodeIfPresent(String.self, forKey: codingKey) {
+                    return value
+                }
+            } catch {
+                // Fall through to alternate scalar types.
+            }
+
+            do {
+                if let intValue = try container.decodeIfPresent(Int.self, forKey: codingKey) {
+                    return String(intValue)
+                }
+            } catch {
+                // Fall through to next key.
+            }
+
+            do {
+                if let doubleValue = try container.decodeIfPresent(Double.self, forKey: codingKey) {
+                    return String(doubleValue)
+                }
+            } catch {
+                // Fall through to next key.
+            }
+        }
+        return nil
+    }
+
+    private static func decodeDouble(
+        forKeys keys: [String],
+        from container: KeyedDecodingContainer<DynamicCodingKey>
+    ) -> Double? {
+        for key in keys {
+            guard let codingKey = DynamicCodingKey(stringValue: key) else {
+                continue
+            }
+            do {
+                if let value = try container.decodeIfPresent(Double.self, forKey: codingKey) {
+                    return value
+                }
+            } catch {
+                // Fall through to string decoding.
+            }
+
+            do {
+                if let stringValue = try container.decodeIfPresent(String.self, forKey: codingKey),
+                   let value = Double(stringValue) {
+                    return value
+                }
+            } catch {
+                // Fall through to next key.
+            }
+        }
+        return nil
+    }
+}
+
 struct ManualPOIsResponseDTO: Decodable {
-    let pois: [POIDTO]?
+    let success: Bool?
+    let pois: [ManualPOIDTO]
+
+    init(from decoder: Decoder) throws {
+        if let array = try? [ManualPOIDTO](from: decoder) {
+            success = nil
+            pois = array
+            return
+        }
+
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        success = try container.decodeIfPresent(Bool.self, forKey: .success)
+        pois = try container.decodeIfPresent([ManualPOIDTO].self, forKey: .pois) ?? []
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case success
+        case pois
+    }
 }
 
 struct ManualRouteRequestDTO: Encodable {

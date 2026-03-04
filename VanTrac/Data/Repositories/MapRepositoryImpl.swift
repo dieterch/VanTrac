@@ -14,7 +14,24 @@ struct MapRepositoryImpl: MapRepository {
             )
 
             let response: PlotMapsResponseDTO = try await api.request(Endpoints.plotMaps, method: "POST", body: body)
-            let fresh = mapFromResponse(response, usedCache: false)
+            var manualPOIs: [ManualPOIDTO] = []
+            var debugWarnings: [String] = []
+
+            do {
+                let manualPOIResponse: ManualPOIsResponseDTO = try await api.request(Endpoints.manualPOIs, method: "GET")
+                manualPOIs = manualPOIResponse.pois
+            } catch {
+                #if DEBUG
+                debugWarnings.append("Manual POIs could not be loaded: \(error.localizedDescription)")
+                #endif
+            }
+
+            let fresh = mapFromResponse(
+                response,
+                manualPOIs: manualPOIs,
+                debugWarnings: debugWarnings,
+                usedCache: false
+            )
             await cacheStore.save(mapData: fresh, key: selection.cacheKey)
             return fresh
         } catch {
@@ -26,6 +43,8 @@ struct MapRepositoryImpl: MapRepository {
                     sideTrips: cached.mapData.sideTrips,
                     pois: cached.mapData.pois,
                     markerLocations: cached.mapData.markerLocations,
+                    manualMarkerLocations: cached.mapData.manualMarkerLocations,
+                    debugWarnings: cached.mapData.debugWarnings,
                     totalDistanceMeters: cached.mapData.totalDistanceMeters,
                     usedCache: true
                 )
@@ -64,6 +83,8 @@ struct MapRepositoryImpl: MapRepository {
 
     private func mapFromResponse(
         _ response: PlotMapsResponseDTO,
+        manualPOIs: [ManualPOIDTO],
+        debugWarnings: [String],
         usedCache: Bool
     ) -> MapData {
         let baseRoutePoints: [RoutePoint] = (response.baseRoutePoints ?? []).compactMap { point in
@@ -120,11 +141,33 @@ struct MapRepositoryImpl: MapRepository {
             )
         }
 
+        let manualMarkerLocations: [MapMarker] = manualPOIs.compactMap { poi in
+            guard let latitude = poi.latitude, let longitude = poi.longitude else {
+                return nil
+            }
+
+            let resolvedID = poi.id ?? poi.key ?? "\(latitude),\(longitude)"
+            let resolvedKey = poi.key?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            let trimmedTitle = poi.title?.trimmingCharacters(in: .whitespacesAndNewlines)
+            let trimmedAddress = poi.address?.trimmingCharacters(in: .whitespacesAndNewlines)
+            let title = (trimmedTitle?.isEmpty == false ? trimmedTitle : trimmedAddress) ?? "Manual POI"
+
+            return MapMarker(
+                id: resolvedID,
+                key: resolvedKey,
+                title: title,
+                lat: latitude,
+                lng: longitude
+            )
+        }
+
         return MapData(
             baseRoutePoints: baseRoutePoints,
             sideTrips: sideTrips,
             pois: pois,
             markerLocations: markerLocations,
+            manualMarkerLocations: manualMarkerLocations,
+            debugWarnings: debugWarnings,
             totalDistanceMeters: response.totalDistanceMeters ?? 0,
             usedCache: usedCache
         )

@@ -33,20 +33,13 @@ struct MapViewScreen: View {
 
             ForEach(viewModel.mapData.markerLocations) { marker in
                 Annotation(marker.title, coordinate: marker.coordinate, anchor: .bottom) {
-                    Button {
-                        Task {
-                            await viewModel.didTapMarker(marker) { url in
-                                openURL(url)
-                            }
-                        }
-                    } label: {
-                        Image(systemName: "mappin.circle.fill")
-                            .font(.system(size: 18.2, weight: .semibold))
-                            .foregroundStyle(.white, .teal.opacity(0.75))
-                            .padding(6)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
+                    markerButton(for: marker, tintColor: .teal.opacity(0.75))
+                }
+            }
+
+            ForEach(viewModel.mapData.manualMarkerLocations) { marker in
+                Annotation(marker.title, coordinate: marker.coordinate, anchor: .bottom) {
+                    markerButton(for: marker, tintColor: .indigo.opacity(0.75))
                 }
             }
         }
@@ -101,6 +94,23 @@ struct MapViewScreen: View {
                     .background(.yellow.opacity(0.25))
             }
         }
+        #if DEBUG
+        .safeAreaInset(edge: .top) {
+            if !viewModel.mapData.debugWarnings.isEmpty {
+                VStack(alignment: .leading, spacing: 4) {
+                    ForEach(Array(viewModel.mapData.debugWarnings.enumerated()), id: \.offset) { _, warning in
+                        Text(warning)
+                            .font(.footnote)
+                            .foregroundStyle(.primary)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
+                .background(.orange.opacity(0.25))
+            }
+        }
+        #endif
         .safeAreaInset(edge: .bottom) {
             HStack {
                 Text("Distance")
@@ -149,7 +159,25 @@ struct MapViewScreen: View {
             CLLocationCoordinate2D(latitude: $0.latitude, longitude: $0.longitude)
         }
         let markerCoordinates = viewModel.mapData.markerLocations.map(\.coordinate)
-        return baseCoordinates + sideTripPolylines.flatMap { $0 } + poiCoordinates + markerCoordinates
+        let manualMarkerCoordinates = viewModel.mapData.manualMarkerLocations.map(\.coordinate)
+        return baseCoordinates + sideTripPolylines.flatMap { $0 } + poiCoordinates + markerCoordinates + manualMarkerCoordinates
+    }
+
+    private func markerButton(for marker: MapMarker, tintColor: Color) -> some View {
+        Button {
+            Task {
+                await viewModel.didTapMarker(marker) { url in
+                    openURL(url)
+                }
+            }
+        } label: {
+            Image(systemName: "mappin.circle.fill")
+                .font(.system(size: 18.2, weight: .semibold))
+                .foregroundStyle(.white, tintColor)
+                .padding(6)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 
     private var distanceLabel: String {
