@@ -247,7 +247,7 @@ struct MapViewScreen: View {
         guard let region = currentRegion else {
             return false
         }
-        return region.span.latitudeDelta < 2.0 && region.span.longitudeDelta < 2.0
+        return region.span.latitudeDelta < 3.0 && region.span.longitudeDelta < 3.0
     }
 
     private func markerLabel(for marker: MapMarker) -> String? {

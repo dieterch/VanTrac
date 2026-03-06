@@ -15,7 +15,6 @@ struct ContentView: View {
 
     enum Route: Hashable {
         case map(TravelSelection)
-        case manualTravels
     }
 
     var body: some View {
@@ -28,11 +27,6 @@ struct ContentView: View {
                         navPath.append(.map(selection))
                     }
                     .toolbar {
-                        ToolbarItem(placement: .topBarTrailing) {
-                            Button("Manual") {
-                                navPath.append(.manualTravels)
-                            }
-                        }
                         ToolbarItem(placement: .topBarLeading) {
                             Button("Logout") {
                                 Task {
@@ -49,10 +43,6 @@ struct ContentView: View {
                             MapViewScreen(
                                 viewModel: MapViewModel(repository: env.mapRepository),
                                 selection: selection
-                            )
-                        case .manualTravels:
-                            ManualTravelListView(
-                                viewModel: ManualTravelViewModel(repository: env.manualTravelRepository)
                             )
                         }
                     }
