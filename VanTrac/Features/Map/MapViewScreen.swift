@@ -170,11 +170,24 @@ struct MapViewScreen: View {
                 }
             }
         } label: {
-            Image(systemName: "mappin.circle.fill")
-                .font(.system(size: 18.2, weight: .semibold))
-                .foregroundStyle(.white, tintColor)
-                .padding(6)
-                .contentShape(Rectangle())
+            VStack(spacing: 3) {
+                Image(systemName: "mappin.circle.fill")
+                    .font(.system(size: 18.2, weight: .semibold))
+                    .foregroundStyle(.white, tintColor)
+                    .padding(6)
+                    .contentShape(Rectangle())
+
+                if shouldShowWordPressTitles,
+                   let title = viewModel.wordPressTitle(for: marker) {
+                    Text(title)
+                        .font(.caption2)
+                        .foregroundStyle(.primary)
+                        .lineLimit(1)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2)
+                        .background(.ultraThinMaterial, in: Capsule())
+                }
+            }
         }
         .buttonStyle(.plain)
     }
@@ -217,6 +230,13 @@ struct MapViewScreen: View {
                 .minimumScaleFactor(0.8)
         }
         .frame(width: 86)
+    }
+
+    private var shouldShowWordPressTitles: Bool {
+        guard let region = currentRegion else {
+            return false
+        }
+        return region.span.latitudeDelta < 0.35 && region.span.longitudeDelta < 0.35
     }
 
     private func fitCameraToDataIfPossible() {

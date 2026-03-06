@@ -29,6 +29,7 @@ struct MapRepositoryImpl: MapRepository {
             let fresh = mapFromResponse(
                 response,
                 manualPOIs: manualPOIs,
+                selection: selection,
                 debugWarnings: debugWarnings,
                 usedCache: false
             )
@@ -60,7 +61,8 @@ struct MapRepositoryImpl: MapRepository {
             guard let link = dto.link?.trimmingCharacters(in: .whitespacesAndNewlines), !link.isEmpty else {
                 return nil
             }
-            return WordPressPost(link: link)
+            let title = dto.title?.trimmingCharacters(in: .whitespacesAndNewlines)
+            return WordPressPost(link: link, title: title)
         }
     }
 
@@ -84,6 +86,7 @@ struct MapRepositoryImpl: MapRepository {
     private func mapFromResponse(
         _ response: PlotMapsResponseDTO,
         manualPOIs: [ManualPOIDTO],
+        selection: TravelSelection,
         debugWarnings: [String],
         usedCache: Bool
     ) -> MapData {
@@ -141,7 +144,11 @@ struct MapRepositoryImpl: MapRepository {
             )
         }
 
-        let manualMarkerLocations: [MapMarker] = manualPOIs.compactMap { poi in
+        let filteredManualPOIs = manualPOIs.filter { poi in
+            isManualPOIRelevantToSelection(poi, selection: selection)
+        }
+
+        let manualMarkerLocations: [MapMarker] = filteredManualPOIs.compactMap { poi in
             guard let latitude = poi.latitude, let longitude = poi.longitude else {
                 return nil
             }
@@ -171,5 +178,34 @@ struct MapRepositoryImpl: MapRepository {
             totalDistanceMeters: response.totalDistanceMeters ?? 0,
             usedCache: usedCache
         )
+    }
+
+    private func isManualPOIRelevantToSelection(_ poi: ManualPOIDTO, selection: TravelSelection) -> Bool {
+        if let deviceId = poi.deviceId, deviceId != selection.deviceId {
+            return false
+        }
+
+        guard let poiDate = resolveManualPOIDate(poi) else {
+            return false
+        }
+
+        return poiDate >= selection.from && poiDate <= selection.to
+    }
+
+    private func resolveManualPOIDate(_ poi: ManualPOIDTO) -> Date? {
+        if let timestamp = poi.timestamp,
+           let parsed = DateFormatting.parseServerDate(timestamp) {
+            return parsed
+        }
+
+        if let createdAt = poi.createdAt {
+            let formatter = DateFormatter()
+            formatter.locale = Locale(identifier: "en_US_POSIX")
+            formatter.timeZone = TimeZone(secondsFromGMT: 0)
+            formatter.dateFormat = "yyyy-MM-dd HH:mm:ss"
+            return formatter.date(from: createdAt)
+        }
+
+        return nil
     }
 }

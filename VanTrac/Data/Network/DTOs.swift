@@ -227,6 +227,46 @@ struct MarkerLocationDTO: Decodable {
 
 struct WordPressPostDTO: Decodable {
     let link: String?
+    let title: String?
+
+    private struct RenderedValue: Decodable {
+        let rendered: String?
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case link
+        case title
+        case name
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        link = try container.decodeIfPresent(String.self, forKey: .link)
+
+        if let plainTitle = try container.decodeIfPresent(String.self, forKey: .title)?
+            .trimmingCharacters(in: .whitespacesAndNewlines),
+           !plainTitle.isEmpty {
+            title = plainTitle
+            return
+        }
+
+        if let renderedTitle = try container.decodeIfPresent(RenderedValue.self, forKey: .title)?
+            .rendered?
+            .trimmingCharacters(in: .whitespacesAndNewlines),
+           !renderedTitle.isEmpty {
+            title = renderedTitle
+            return
+        }
+
+        if let name = try container.decodeIfPresent(String.self, forKey: .name)?
+            .trimmingCharacters(in: .whitespacesAndNewlines),
+           !name.isEmpty {
+            title = name
+            return
+        }
+
+        title = nil
+    }
 }
 
 struct PlotMapsResponseDTO: Decodable {
@@ -342,6 +382,9 @@ struct ManualPOIDTO: Decodable {
     let longitude: Double?
     let title: String?
     let address: String?
+    let timestamp: String?
+    let createdAt: String?
+    let deviceId: Int?
 
     private struct DynamicCodingKey: CodingKey {
         var stringValue: String
@@ -366,6 +409,9 @@ struct ManualPOIDTO: Decodable {
         longitude = Self.decodeDouble(forKeys: ["longitude", "lng", "lon"], from: container)
         title = Self.decodeString(forKeys: ["title", "name", "label"], from: container)
         address = Self.decodeString(forKeys: ["address"], from: container)
+        timestamp = Self.decodeString(forKeys: ["timestamp"], from: container)
+        createdAt = Self.decodeString(forKeys: ["created_at"], from: container)
+        deviceId = Self.decodeInt(forKeys: ["device_id", "deviceId"], from: container)
     }
 
     private static func decodeString(
@@ -423,6 +469,34 @@ struct ManualPOIDTO: Decodable {
             do {
                 if let stringValue = try container.decodeIfPresent(String.self, forKey: codingKey),
                    let value = Double(stringValue) {
+                    return value
+                }
+            } catch {
+                // Fall through to next key.
+            }
+        }
+        return nil
+    }
+
+    private static func decodeInt(
+        forKeys keys: [String],
+        from container: KeyedDecodingContainer<DynamicCodingKey>
+    ) -> Int? {
+        for key in keys {
+            guard let codingKey = DynamicCodingKey(stringValue: key) else {
+                continue
+            }
+            do {
+                if let value = try container.decodeIfPresent(Int.self, forKey: codingKey) {
+                    return value
+                }
+            } catch {
+                // Fall through to string decoding.
+            }
+
+            do {
+                if let stringValue = try container.decodeIfPresent(String.self, forKey: codingKey),
+                   let value = Int(stringValue) {
                     return value
                 }
             } catch {

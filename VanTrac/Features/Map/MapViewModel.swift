@@ -8,10 +8,12 @@ final class MapViewModel: ObservableObject {
     @Published var isLoading = false
     @Published var errorMessage: String?
     @Published var markerMessage: String?
+    @Published private(set) var markerWordPressTitles: [String: String] = [:]
 
     private let repository: MapRepository
     private let logger = Logger(subsystem: "VanTrac", category: "Map")
     private var markerMessageTask: Task<Void, Never>?
+    private var fetchedMarkerKeys = Set<String>()
 
     init(repository: MapRepository) {
         self.repository = repository
@@ -24,10 +26,15 @@ final class MapViewModel: ObservableObject {
     func load(selection: TravelSelection) async {
         isLoading = true
         defer { isLoading = false }
+        markerWordPressTitles = [:]
+        fetchedMarkerKeys.removeAll()
 
         do {
             mapData = try await repository.loadMapData(selection: selection)
             errorMessage = nil
+            Task {
+                await preloadWordPressTitlesIfNeeded()
+            }
         } catch {
             let message = error.localizedDescription
             logger.error("Map load failed: \(message, privacy: .public)")
@@ -45,6 +52,11 @@ final class MapViewModel: ObservableObject {
         do {
             let posts = try await repository.loadWordPressPosts(markerKey: markerKey)
             logger.debug("WordPress posts loaded key=\(markerKey, privacy: .public) count=\(posts.count, privacy: .public)")
+
+            if let firstTitle = posts.first?.title?.trimmingCharacters(in: .whitespacesAndNewlines),
+               !firstTitle.isEmpty {
+                markerWordPressTitles[markerKey] = firstTitle
+            }
 
             guard let first = posts.first, let url = URL(string: first.link) else {
                 showMarkerMessage("Noch keine Reiseberichte für diesen Ort")
@@ -71,6 +83,31 @@ final class MapViewModel: ObservableObject {
         return raw
             .replacingOccurrences(of: ".", with: "")
             .replacingOccurrences(of: "-", with: "M")
+    }
+
+    func wordPressTitle(for marker: MapMarker) -> String? {
+        markerWordPressTitles[resolveMarkerKey(for: marker)]
+    }
+
+    func preloadWordPressTitlesIfNeeded() async {
+        let allMarkers = mapData.markerLocations + mapData.manualMarkerLocations
+        for marker in allMarkers {
+            let markerKey = resolveMarkerKey(for: marker)
+            if markerKey.isEmpty || fetchedMarkerKeys.contains(markerKey) {
+                continue
+            }
+            fetchedMarkerKeys.insert(markerKey)
+
+            do {
+                let posts = try await repository.loadWordPressPosts(markerKey: markerKey)
+                if let title = posts.first?.title?.trimmingCharacters(in: .whitespacesAndNewlines),
+                   !title.isEmpty {
+                    markerWordPressTitles[markerKey] = title
+                }
+            } catch {
+                logger.debug("WordPress title prefetch failed key=\(markerKey, privacy: .public)")
+            }
+        }
     }
 
     private func showMarkerMessage(_ message: String) {

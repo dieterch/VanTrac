@@ -22,7 +22,7 @@ enum AppConfig {
         }
 
         #if DEBUG
-        let fallback = URL(string: "https://dtraccarcodex.home.smallfamilybusiness.net")!
+        let fallback = URL(string: "https://dtraccar.smallfamilybusiness.net")!
         NSLog("Missing API_BASE_URL in Info.plist and Launch Environment. Using debug fallback: %@", fallback.absoluteString)
         return fallback
         #else
