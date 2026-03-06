@@ -16,7 +16,12 @@ struct MapViewScreen: View {
 
     var body: some View {
         Map(position: $cameraPosition, interactionModes: [.pan, .zoom, .pitch, .rotate]) {
-            if !baseCoordinates.isEmpty {
+            if !travelPolylines.isEmpty {
+                ForEach(Array(travelPolylines.enumerated()), id: \.offset) { index, coordinates in
+                    MapPolyline(coordinates: coordinates)
+                        .stroke(shadeOfBlue(index: index, total: travelPolylines.count), lineWidth: 4)
+                }
+            } else if !baseCoordinates.isEmpty {
                 MapPolyline(coordinates: baseCoordinates)
                     .stroke(.blue, lineWidth: 4)
             }
@@ -150,6 +155,12 @@ struct MapViewScreen: View {
     private var sideTripPolylines: [[CLLocationCoordinate2D]] {
         viewModel.mapData.sideTrips
             .map { $0.points.map(\.coordinate) }
+            .filter { !$0.isEmpty }
+    }
+
+    private var travelPolylines: [[CLLocationCoordinate2D]] {
+        viewModel.mapData.travelRouteGroups
+            .map { $0.map(\.coordinate) }
             .filter { !$0.isEmpty }
     }
 
@@ -297,5 +308,14 @@ struct MapViewScreen: View {
 
         currentRegion = region
         cameraPosition = .region(region)
+    }
+
+    private func shadeOfBlue(index: Int, total: Int) -> Color {
+        guard total > 1 else {
+            return Color.blue
+        }
+        let progress = Double(index) / Double(max(total - 1, 1))
+        let brightness = 0.55 + (0.35 * progress)
+        return Color(hue: 0.60, saturation: 0.85, brightness: brightness)
     }
 }

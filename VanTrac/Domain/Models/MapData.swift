@@ -2,6 +2,7 @@ import Foundation
 
 struct MapData: Hashable, Codable {
     let baseRoutePoints: [RoutePoint]
+    let travelRouteGroups: [[RoutePoint]]
     let sideTrips: [SideTrip]
     let pois: [POI]
     let markerLocations: [MapMarker]
@@ -12,6 +13,7 @@ struct MapData: Hashable, Codable {
 
     init(
         baseRoutePoints: [RoutePoint],
+        travelRouteGroups: [[RoutePoint]] = [],
         sideTrips: [SideTrip],
         pois: [POI],
         markerLocations: [MapMarker],
@@ -21,6 +23,7 @@ struct MapData: Hashable, Codable {
         usedCache: Bool
     ) {
         self.baseRoutePoints = baseRoutePoints
+        self.travelRouteGroups = travelRouteGroups
         self.sideTrips = sideTrips
         self.pois = pois
         self.markerLocations = markerLocations
@@ -32,6 +35,7 @@ struct MapData: Hashable, Codable {
 
     static let empty = MapData(
         baseRoutePoints: [],
+        travelRouteGroups: [],
         sideTrips: [],
         pois: [],
         markerLocations: [],
@@ -43,6 +47,7 @@ struct MapData: Hashable, Codable {
 
     private enum CodingKeys: String, CodingKey {
         case baseRoutePoints
+        case travelRouteGroups
         case sideTrips
         case pois
         case markerLocations
@@ -55,6 +60,7 @@ struct MapData: Hashable, Codable {
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         baseRoutePoints = try container.decodeIfPresent([RoutePoint].self, forKey: .baseRoutePoints) ?? []
+        travelRouteGroups = try container.decodeIfPresent([[RoutePoint]].self, forKey: .travelRouteGroups) ?? []
         sideTrips = try container.decodeIfPresent([SideTrip].self, forKey: .sideTrips) ?? []
         pois = try container.decodeIfPresent([POI].self, forKey: .pois) ?? []
         markerLocations = try container.decodeIfPresent([MapMarker].self, forKey: .markerLocations) ?? []

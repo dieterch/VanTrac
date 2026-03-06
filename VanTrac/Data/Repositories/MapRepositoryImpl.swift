@@ -23,6 +23,7 @@ struct MapRepositoryImpl: MapRepository {
             let manualSelections = resolveManualSelections(from: selection)
 
             var combinedBaseRoutePoints: [RoutePoint] = []
+            var combinedTravelRouteGroups: [[RoutePoint]] = []
             var combinedSideTrips: [SideTrip] = []
             var combinedPOIs: [POI] = []
             var combinedMarkerLocations: [MapMarker] = []
@@ -35,6 +36,7 @@ struct MapRepositoryImpl: MapRepository {
                     debugWarnings: &debugWarnings
                 )
                 combinedBaseRoutePoints += autoMapData.baseRoutePoints
+                combinedTravelRouteGroups += autoMapData.travelRouteGroups
                 combinedSideTrips += autoMapData.sideTrips
                 combinedPOIs += autoMapData.pois
                 combinedMarkerLocations += autoMapData.markerLocations
@@ -47,6 +49,7 @@ struct MapRepositoryImpl: MapRepository {
                         manualSelections: manualSelections
                     )
                     combinedBaseRoutePoints += manualRoutes.points
+                    combinedTravelRouteGroups += manualRoutes.routeGroups
                     combinedTotalDistanceMeters += manualRoutes.distanceMeters
                 } catch {
                     #if DEBUG
@@ -57,6 +60,7 @@ struct MapRepositoryImpl: MapRepository {
 
             let fresh = MapData(
                 baseRoutePoints: deduplicated(combinedBaseRoutePoints),
+                travelRouteGroups: combinedTravelRouteGroups.filter { !$0.isEmpty },
                 sideTrips: deduplicatedSideTrips(combinedSideTrips),
                 pois: deduplicatedPOIs(combinedPOIs),
                 markerLocations: deduplicatedMarkers(combinedMarkerLocations),
@@ -73,6 +77,7 @@ struct MapRepositoryImpl: MapRepository {
                !cached.isExpired {
                 return MapData(
                     baseRoutePoints: cached.mapData.baseRoutePoints,
+                    travelRouteGroups: cached.mapData.travelRouteGroups,
                     sideTrips: cached.mapData.sideTrips,
                     pois: cached.mapData.pois,
                     markerLocations: cached.mapData.markerLocations,
@@ -124,8 +129,9 @@ struct MapRepositoryImpl: MapRepository {
 
     private func loadManualRouteData(
         manualSelections: [TravelSelection.SelectedTravel]
-    ) async throws -> (points: [RoutePoint], distanceMeters: Double) {
+    ) async throws -> (points: [RoutePoint], routeGroups: [[RoutePoint]], distanceMeters: Double) {
         var combined: [RoutePoint] = []
+        var routeGroups: [[RoutePoint]] = []
         var totalDistanceMeters: Double = 0
         for manualTravel in manualSelections {
             let points = try await requestManualRoute(
@@ -133,10 +139,13 @@ struct MapRepositoryImpl: MapRepository {
                 from: manualTravel.from,
                 to: manualTravel.to
             )
+            if !points.isEmpty {
+                routeGroups.append(points)
+            }
             totalDistanceMeters += routeDistanceMeters(points: points)
             combined += points
         }
-        return (deduplicated(combined), totalDistanceMeters)
+        return (deduplicated(combined), routeGroups, totalDistanceMeters)
     }
 
     private func loadAutomaticMapDataPerTravel(
@@ -145,6 +154,7 @@ struct MapRepositoryImpl: MapRepository {
         debugWarnings: inout [String]
     ) async -> MapData {
         var allBaseRoutePoints: [RoutePoint] = []
+        var travelRouteGroups: [[RoutePoint]] = []
         var allSideTrips: [SideTrip] = []
         var allPOIs: [POI] = []
         var allMarkerLocations: [MapMarker] = []
@@ -166,6 +176,7 @@ struct MapRepositoryImpl: MapRepository {
                     usedCache: false
                 )
                 allBaseRoutePoints += partial.baseRoutePoints
+                travelRouteGroups += partial.travelRouteGroups
                 allSideTrips += partial.sideTrips
                 allPOIs += partial.pois
                 allMarkerLocations += partial.markerLocations
@@ -180,6 +191,7 @@ struct MapRepositoryImpl: MapRepository {
 
         return MapData(
             baseRoutePoints: deduplicated(allBaseRoutePoints),
+            travelRouteGroups: travelRouteGroups.filter { !$0.isEmpty },
             sideTrips: deduplicatedSideTrips(allSideTrips),
             pois: deduplicatedPOIs(allPOIs),
             markerLocations: deduplicatedMarkers(allMarkerLocations),
@@ -324,6 +336,7 @@ struct MapRepositoryImpl: MapRepository {
 
         return MapData(
             baseRoutePoints: baseRoutePoints,
+            travelRouteGroups: baseRoutePoints.isEmpty ? [] : [baseRoutePoints],
             sideTrips: sideTrips,
             pois: pois,
             markerLocations: markerLocations,
