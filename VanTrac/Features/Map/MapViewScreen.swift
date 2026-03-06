@@ -311,11 +311,19 @@ struct MapViewScreen: View {
     }
 
     private func shadeOfBlue(index: Int, total: Int) -> Color {
-        guard total > 1 else {
-            return Color.blue
+        let palette: [Color] = [
+            Color(red: 0.02, green: 0.18, blue: 0.55), // deep royal blue
+            Color(red: 0.00, green: 0.30, blue: 0.80), // strong blue
+            Color(red: 0.12, green: 0.43, blue: 0.92), // bright azure
+            Color(red: 0.00, green: 0.52, blue: 0.95), // vivid sky blue
+            Color(red: 0.20, green: 0.62, blue: 0.98), // light blue
+            Color(red: 0.04, green: 0.45, blue: 0.68), // steel blue
+            Color(red: 0.10, green: 0.35, blue: 0.58), // slate blue
+            Color(red: 0.28, green: 0.70, blue: 1.00)  // cyan-blue
+        ]
+        guard !palette.isEmpty else {
+            return .blue
         }
-        let progress = Double(index) / Double(max(total - 1, 1))
-        let brightness = 0.55 + (0.35 * progress)
-        return Color(hue: 0.60, saturation: 0.85, brightness: brightness)
+        return palette[index % palette.count]
     }
 }
