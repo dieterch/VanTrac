@@ -56,8 +56,16 @@ struct MapRepositoryImpl: MapRepository {
 
     func loadWordPressPosts(markerKey: String) async throws -> [WordPressPost] {
         let endpoint = Endpoints.wordpressPosts(key: markerKey)
-        let posts: [WordPressPostDTO] = try await api.request(endpoint, method: "GET")
-        return posts.compactMap { dto in
+        let response: WordPressPostsResponseDTO
+        do {
+            response = try await api.request(endpoint, method: "GET")
+        } catch let apiError as ApiClient.ApiError {
+            if case .statusCode(let code, _, _) = apiError, code == 404 {
+                return []
+            }
+            throw apiError
+        }
+        return response.posts.compactMap { dto in
             guard let link = dto.link?.trimmingCharacters(in: .whitespacesAndNewlines), !link.isEmpty else {
                 return nil
             }

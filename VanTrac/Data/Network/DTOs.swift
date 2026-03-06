@@ -241,16 +241,16 @@ struct WordPressPostDTO: Decodable {
 
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        link = try container.decodeIfPresent(String.self, forKey: .link)
+        link = (try? container.decodeIfPresent(String.self, forKey: .link)) ?? nil
 
-        if let plainTitle = try container.decodeIfPresent(String.self, forKey: .title)?
+        if let plainTitle = (try? container.decodeIfPresent(String.self, forKey: .title))?
             .trimmingCharacters(in: .whitespacesAndNewlines),
            !plainTitle.isEmpty {
             title = plainTitle
             return
         }
 
-        if let renderedTitle = try container.decodeIfPresent(RenderedValue.self, forKey: .title)?
+        if let renderedTitle = (try? container.decodeIfPresent(RenderedValue.self, forKey: .title))?
             .rendered?
             .trimmingCharacters(in: .whitespacesAndNewlines),
            !renderedTitle.isEmpty {
@@ -258,7 +258,7 @@ struct WordPressPostDTO: Decodable {
             return
         }
 
-        if let name = try container.decodeIfPresent(String.self, forKey: .name)?
+        if let name = (try? container.decodeIfPresent(String.self, forKey: .name))?
             .trimmingCharacters(in: .whitespacesAndNewlines),
            !name.isEmpty {
             title = name
@@ -266,6 +266,51 @@ struct WordPressPostDTO: Decodable {
         }
 
         title = nil
+    }
+}
+
+struct WordPressPostsResponseDTO: Decodable {
+    let posts: [WordPressPostDTO]
+
+    private struct DynamicCodingKey: CodingKey {
+        var stringValue: String
+        var intValue: Int?
+
+        init?(stringValue: String) {
+            self.stringValue = stringValue
+            self.intValue = nil
+        }
+
+        init?(intValue: Int) {
+            self.stringValue = "\(intValue)"
+            self.intValue = intValue
+        }
+    }
+
+    init(from decoder: Decoder) throws {
+        if let array = try? [WordPressPostDTO](from: decoder) {
+            posts = array
+            return
+        }
+
+        let dynamicContainer = try decoder.container(keyedBy: DynamicCodingKey.self)
+
+        for key in ["posts", "items", "data", "results"] {
+            guard let codingKey = DynamicCodingKey(stringValue: key) else {
+                continue
+            }
+            if let array = try? dynamicContainer.decodeIfPresent([WordPressPostDTO].self, forKey: codingKey) {
+                posts = array
+                return
+            }
+        }
+
+        if let dictionary = try? [String: [WordPressPostDTO]](from: decoder) {
+            posts = dictionary.values.flatMap { $0 }
+            return
+        }
+
+        posts = []
     }
 }
 
