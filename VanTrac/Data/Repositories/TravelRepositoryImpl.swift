@@ -27,6 +27,7 @@ struct TravelRepositoryImpl: TravelRepository {
             return Travel(
                 id: id,
                 title: title,
+                source: dto.source ?? "auto",
                 deviceId: repoDeviceId,
                 from: fromDate,
                 to: toDate,

@@ -1,4 +1,5 @@
 import Foundation
+import CoreLocation
 
 struct MapRepositoryImpl: MapRepository {
     let api: ApiClient
@@ -6,14 +7,6 @@ struct MapRepositoryImpl: MapRepository {
 
     func loadMapData(selection: TravelSelection) async throws -> MapData {
         do {
-            let body = PlotMapsRequestDTO(
-                deviceId: selection.deviceId,
-                from: DateFormatting.encodeServerDate(selection.from),
-                to: DateFormatting.encodeServerDate(selection.to),
-                selectedTravelIds: selection.selectedTravelIds
-            )
-
-            let response: PlotMapsResponseDTO = try await api.request(Endpoints.plotMaps, method: "POST", body: body)
             var manualPOIs: [ManualPOIDTO] = []
             var debugWarnings: [String] = []
 
@@ -26,11 +19,50 @@ struct MapRepositoryImpl: MapRepository {
                 #endif
             }
 
-            let fresh = mapFromResponse(
-                response,
-                manualPOIs: manualPOIs,
-                selection: selection,
+            let automaticSelections = resolveAutomaticSelections(from: selection)
+            let manualSelections = resolveManualSelections(from: selection)
+
+            var combinedBaseRoutePoints: [RoutePoint] = []
+            var combinedSideTrips: [SideTrip] = []
+            var combinedPOIs: [POI] = []
+            var combinedMarkerLocations: [MapMarker] = []
+            var combinedTotalDistanceMeters: Double = 0
+
+            if !automaticSelections.isEmpty {
+                let autoMapData = await loadAutomaticMapDataPerTravel(
+                    selection: selection,
+                    automaticSelections: automaticSelections,
+                    debugWarnings: &debugWarnings
+                )
+                combinedBaseRoutePoints += autoMapData.baseRoutePoints
+                combinedSideTrips += autoMapData.sideTrips
+                combinedPOIs += autoMapData.pois
+                combinedMarkerLocations += autoMapData.markerLocations
+                combinedTotalDistanceMeters += autoMapData.totalDistanceMeters
+            }
+
+            if !manualSelections.isEmpty {
+                do {
+                    let manualRoutes = try await loadManualRouteData(
+                        manualSelections: manualSelections
+                    )
+                    combinedBaseRoutePoints += manualRoutes.points
+                    combinedTotalDistanceMeters += manualRoutes.distanceMeters
+                } catch {
+                    #if DEBUG
+                    debugWarnings.append("Manual routes could not be loaded: \(error.localizedDescription)")
+                    #endif
+                }
+            }
+
+            let fresh = MapData(
+                baseRoutePoints: deduplicated(combinedBaseRoutePoints),
+                sideTrips: deduplicatedSideTrips(combinedSideTrips),
+                pois: deduplicatedPOIs(combinedPOIs),
+                markerLocations: deduplicatedMarkers(combinedMarkerLocations),
+                manualMarkerLocations: manualMarkerLocations(from: manualPOIs, selection: selection),
                 debugWarnings: debugWarnings,
+                totalDistanceMeters: combinedTotalDistanceMeters,
                 usedCache: false
             )
             await cacheStore.save(mapData: fresh, key: selection.cacheKey)
@@ -52,6 +84,142 @@ struct MapRepositoryImpl: MapRepository {
             }
             throw error
         }
+    }
+
+    private func requestPlotMaps(
+        deviceId: Int,
+        from: Date,
+        to: Date,
+        travelIDs: [String]
+    ) async throws -> PlotMapsResponseDTO {
+        let body = PlotMapsRequestDTO(
+            deviceId: deviceId,
+            from: DateFormatting.encodeServerDate(from),
+            to: DateFormatting.encodeServerDate(to),
+            selectedTravelIds: travelIDs
+        )
+        return try await api.request(Endpoints.plotMaps, method: "POST", body: body)
+    }
+
+    private func resolveAutomaticSelections(from selection: TravelSelection) -> [TravelSelection.SelectedTravel] {
+        if selection.selectedTravels.isEmpty {
+            return selection.selectedTravelIds.map {
+                TravelSelection.SelectedTravel(
+                    id: $0,
+                    source: "auto",
+                    deviceId: selection.deviceId,
+                    from: selection.from,
+                    to: selection.to
+                )
+            }
+        }
+
+        return selection.selectedTravels
+            .filter { !$0.source.lowercased().contains("manual") }
+    }
+
+    private func resolveManualSelections(from selection: TravelSelection) -> [TravelSelection.SelectedTravel] {
+        selection.selectedTravels.filter { $0.source.lowercased().contains("manual") }
+    }
+
+    private func loadManualRouteData(
+        manualSelections: [TravelSelection.SelectedTravel]
+    ) async throws -> (points: [RoutePoint], distanceMeters: Double) {
+        var combined: [RoutePoint] = []
+        var totalDistanceMeters: Double = 0
+        for manualTravel in manualSelections {
+            let points = try await requestManualRoute(
+                deviceId: manualTravel.deviceId,
+                from: manualTravel.from,
+                to: manualTravel.to
+            )
+            totalDistanceMeters += routeDistanceMeters(points: points)
+            combined += points
+        }
+        return (deduplicated(combined), totalDistanceMeters)
+    }
+
+    private func loadAutomaticMapDataPerTravel(
+        selection: TravelSelection,
+        automaticSelections: [TravelSelection.SelectedTravel],
+        debugWarnings: inout [String]
+    ) async -> MapData {
+        var allBaseRoutePoints: [RoutePoint] = []
+        var allSideTrips: [SideTrip] = []
+        var allPOIs: [POI] = []
+        var allMarkerLocations: [MapMarker] = []
+        var totalDistanceMeters: Double = 0
+
+        for travel in automaticSelections {
+            do {
+                let response = try await requestPlotMaps(
+                    deviceId: travel.deviceId,
+                    from: travel.from,
+                    to: travel.to,
+                    travelIDs: [travel.id]
+                )
+                let partial = mapFromResponse(
+                    response,
+                    manualPOIs: [],
+                    selection: selection,
+                    debugWarnings: [],
+                    usedCache: false
+                )
+                allBaseRoutePoints += partial.baseRoutePoints
+                allSideTrips += partial.sideTrips
+                allPOIs += partial.pois
+                allMarkerLocations += partial.markerLocations
+                totalDistanceMeters += partial.totalDistanceMeters
+            } catch {
+                #if DEBUG
+                debugWarnings.append("plotmaps failed for travel \(travel.id): \(error.localizedDescription)")
+                #endif
+                continue
+            }
+        }
+
+        return MapData(
+            baseRoutePoints: deduplicated(allBaseRoutePoints),
+            sideTrips: deduplicatedSideTrips(allSideTrips),
+            pois: deduplicatedPOIs(allPOIs),
+            markerLocations: deduplicatedMarkers(allMarkerLocations),
+            manualMarkerLocations: [],
+            totalDistanceMeters: totalDistanceMeters,
+            usedCache: false
+        )
+    }
+
+    private func requestManualRoute(deviceId: Int, from: Date, to: Date) async throws -> [RoutePoint] {
+        let body = ManualRouteRequestDTO(
+            deviceId: deviceId,
+            from: DateFormatting.encodeServerDate(from),
+            to: DateFormatting.encodeServerDate(to)
+        )
+        let response: ManualRouteResponseDTO = try await api.request(Endpoints.manualRoute, method: "POST", body: body)
+        return response.points.compactMap { dto in
+            guard let latitude = dto.latitude, let longitude = dto.longitude else {
+                return nil
+            }
+            return RoutePoint(
+                latitude: latitude,
+                longitude: longitude,
+                timestamp: dto.timestamp.flatMap(DateFormatting.parseServerDate)
+            )
+        }
+    }
+
+    private func routeDistanceMeters(points: [RoutePoint]) -> Double {
+        guard points.count > 1 else {
+            return 0
+        }
+
+        var total: Double = 0
+        for index in 1..<points.count {
+            let previous = CLLocation(latitude: points[index - 1].latitude, longitude: points[index - 1].longitude)
+            let current = CLLocation(latitude: points[index].latitude, longitude: points[index].longitude)
+            total += current.distance(from: previous)
+        }
+        return total
     }
 
     func loadWordPressPosts(markerKey: String) async throws -> [WordPressPost] {
@@ -152,11 +320,26 @@ struct MapRepositoryImpl: MapRepository {
             )
         }
 
+        let manualMarkerLocations = manualMarkerLocations(from: manualPOIs, selection: selection)
+
+        return MapData(
+            baseRoutePoints: baseRoutePoints,
+            sideTrips: sideTrips,
+            pois: pois,
+            markerLocations: markerLocations,
+            manualMarkerLocations: manualMarkerLocations,
+            debugWarnings: debugWarnings,
+            totalDistanceMeters: response.totalDistanceMeters ?? 0,
+            usedCache: usedCache
+        )
+    }
+
+    private func manualMarkerLocations(from manualPOIs: [ManualPOIDTO], selection: TravelSelection) -> [MapMarker] {
         let filteredManualPOIs = manualPOIs.filter { poi in
             isManualPOIRelevantToSelection(poi, selection: selection)
         }
 
-        let manualMarkerLocations: [MapMarker] = filteredManualPOIs.compactMap { poi in
+        return filteredManualPOIs.compactMap { poi in
             guard let latitude = poi.latitude, let longitude = poi.longitude else {
                 return nil
             }
@@ -175,21 +358,37 @@ struct MapRepositoryImpl: MapRepository {
                 lng: longitude
             )
         }
+    }
 
-        return MapData(
-            baseRoutePoints: baseRoutePoints,
-            sideTrips: sideTrips,
-            pois: pois,
-            markerLocations: markerLocations,
-            manualMarkerLocations: manualMarkerLocations,
-            debugWarnings: debugWarnings,
-            totalDistanceMeters: response.totalDistanceMeters ?? 0,
-            usedCache: usedCache
-        )
+    private func deduplicated(_ points: [RoutePoint]) -> [RoutePoint] {
+        var seen = Set<RoutePoint>()
+        return points.filter { seen.insert($0).inserted }
+    }
+
+    private func deduplicatedSideTrips(_ sideTrips: [SideTrip]) -> [SideTrip] {
+        var seen = Set<String>()
+        return sideTrips.filter { seen.insert($0.id).inserted }
+    }
+
+    private func deduplicatedPOIs(_ pois: [POI]) -> [POI] {
+        var seen = Set<String>()
+        return pois.filter { seen.insert($0.id).inserted }
+    }
+
+    private func deduplicatedMarkers(_ markers: [MapMarker]) -> [MapMarker] {
+        var seen = Set<String>()
+        return markers.filter { seen.insert($0.id).inserted }
     }
 
     private func isManualPOIRelevantToSelection(_ poi: ManualPOIDTO, selection: TravelSelection) -> Bool {
-        if let deviceId = poi.deviceId, deviceId != selection.deviceId {
+        let selectedDeviceIDs: Set<Int>
+        if selection.selectedTravels.isEmpty {
+            selectedDeviceIDs = [selection.deviceId]
+        } else {
+            selectedDeviceIDs = Set(selection.selectedTravels.map(\.deviceId))
+        }
+
+        if let deviceId = poi.deviceId, !selectedDeviceIDs.contains(deviceId) {
             return false
         }
 
@@ -215,5 +414,22 @@ struct MapRepositoryImpl: MapRepository {
         }
 
         return nil
+    }
+}
+
+private extension Array {
+    func chunked(into size: Int) -> [[Element]] {
+        guard size > 0, !isEmpty else {
+            return []
+        }
+
+        var chunks: [[Element]] = []
+        var index = startIndex
+        while index < endIndex {
+            let nextIndex = self.index(index, offsetBy: size, limitedBy: endIndex) ?? endIndex
+            chunks.append(Array(self[index..<nextIndex]))
+            index = nextIndex
+        }
+        return chunks
     }
 }

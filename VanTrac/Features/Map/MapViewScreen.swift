@@ -199,8 +199,8 @@ struct MapViewScreen: View {
         let formatter = MeasurementFormatter()
         formatter.unitOptions = .providedUnit
         formatter.unitStyle = .short
-        formatter.numberFormatter.maximumFractionDigits = 1
-        formatter.numberFormatter.minimumFractionDigits = 1
+        formatter.numberFormatter.maximumFractionDigits = 0
+        formatter.numberFormatter.minimumFractionDigits = 0
         return formatter.string(from: measurement)
     }
 

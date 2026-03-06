@@ -28,12 +28,6 @@ final class TravelsViewModel: ObservableObject {
         guard !selectedTravelIDs.isEmpty else {
             return nil
         }
-
-        let deviceIDs = Set(selectedTravels.map(\.deviceId))
-        if deviceIDs.count > 1 {
-            return "Select travels from one device to open the map."
-        }
-
         return nil
     }
 
@@ -101,8 +95,7 @@ final class TravelsViewModel: ObservableObject {
             return nil
         }
 
-        let deviceIDs = Set(selected.map(\.deviceId))
-        guard deviceIDs.count == 1, let deviceID = deviceIDs.first else {
+        guard let deviceID = selected.map(\.deviceId).first else {
             return nil
         }
 
@@ -114,7 +107,22 @@ final class TravelsViewModel: ObservableObject {
         }
 
         let ids = selected.map(\.id).sorted()
-        return TravelSelection(deviceId: deviceID, from: from, to: to, selectedTravelIds: ids)
+        let selectedTravelDescriptors = selected.map {
+            TravelSelection.SelectedTravel(
+                id: $0.id,
+                source: $0.source,
+                deviceId: $0.deviceId,
+                from: $0.from,
+                to: $0.to
+            )
+        }
+        return TravelSelection(
+            deviceId: deviceID,
+            from: from,
+            to: to,
+            selectedTravelIds: ids,
+            selectedTravels: selectedTravelDescriptors
+        )
     }
 
     private var selectedTravels: [Travel] {

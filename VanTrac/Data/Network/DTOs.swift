@@ -22,6 +22,7 @@ struct TravelsRequestDTO: Encodable {
 struct TravelDTO: Decodable {
     let id: String?
     let title: String?
+    let source: String?
     let deviceId: Int?
     let from: String?
     let to: String?
@@ -30,7 +31,11 @@ struct TravelDTO: Decodable {
     private enum CodingKeys: String, CodingKey {
         case id
         case title
+        case source
+        case travelSource
         case deviceId
+        case sourceDeviceId
+        case source_device_id
         case from
         case to
         case von
@@ -43,7 +48,11 @@ struct TravelDTO: Decodable {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         id = try container.decodeIfPresent(String.self, forKey: .id)
         title = try container.decodeIfPresent(String.self, forKey: .title)
+        source = try container.decodeIfPresent(String.self, forKey: .source)
+            ?? container.decodeIfPresent(String.self, forKey: .travelSource)
         deviceId = try container.decodeIfPresent(Int.self, forKey: .deviceId)
+            ?? container.decodeIfPresent(Int.self, forKey: .sourceDeviceId)
+            ?? container.decodeIfPresent(Int.self, forKey: .source_device_id)
         from = try container.decodeIfPresent(String.self, forKey: .from)
             ?? container.decodeIfPresent(String.self, forKey: .von)
         to = try container.decodeIfPresent(String.self, forKey: .to)
