@@ -32,13 +32,13 @@ struct MapViewScreen: View {
             }
 
             ForEach(viewModel.mapData.markerLocations) { marker in
-                Annotation(marker.title, coordinate: marker.coordinate, anchor: .bottom) {
+                Annotation("", coordinate: marker.coordinate, anchor: .bottom) {
                     markerButton(for: marker, tintColor: .teal.opacity(0.75))
                 }
             }
 
             ForEach(viewModel.mapData.manualMarkerLocations) { marker in
-                Annotation(marker.title, coordinate: marker.coordinate, anchor: .bottom) {
+                Annotation("", coordinate: marker.coordinate, anchor: .bottom) {
                     markerButton(for: marker, tintColor: .indigo.opacity(0.75))
                 }
             }
@@ -178,7 +178,7 @@ struct MapViewScreen: View {
                     .contentShape(Rectangle())
 
                 if shouldShowWordPressTitles,
-                   let title = viewModel.wordPressTitle(for: marker) {
+                   let title = markerLabel(for: marker) {
                     Text(title)
                         .font(.caption2)
                         .foregroundStyle(.primary)
@@ -237,6 +237,17 @@ struct MapViewScreen: View {
             return false
         }
         return region.span.latitudeDelta < 0.35 && region.span.longitudeDelta < 0.35
+    }
+
+    private func markerLabel(for marker: MapMarker) -> String? {
+        if let wpTitle = viewModel.wordPressTitle(for: marker)?
+            .trimmingCharacters(in: .whitespacesAndNewlines),
+           !wpTitle.isEmpty {
+            return wpTitle
+        }
+
+        let fallback = marker.title.trimmingCharacters(in: .whitespacesAndNewlines)
+        return fallback.isEmpty ? nil : fallback
     }
 
     private func fitCameraToDataIfPossible() {
