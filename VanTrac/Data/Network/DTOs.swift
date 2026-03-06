@@ -243,25 +243,75 @@ struct WordPressPostDTO: Decodable {
             .rendered?
             .trimmingCharacters(in: .whitespacesAndNewlines),
            !renderedTitle.isEmpty {
-            title = renderedTitle
+            title = renderedTitle.htmlDecoded.trimmingCharacters(in: .whitespacesAndNewlines)
             return
         }
 
         if let plainTitle = (try? container.decodeIfPresent(String.self, forKey: .title))?
             .trimmingCharacters(in: .whitespacesAndNewlines),
            !plainTitle.isEmpty {
-            title = plainTitle
+            title = plainTitle.htmlDecoded.trimmingCharacters(in: .whitespacesAndNewlines)
             return
         }
 
         if let name = (try? container.decodeIfPresent(String.self, forKey: .name))?
             .trimmingCharacters(in: .whitespacesAndNewlines),
            !name.isEmpty {
-            title = name
+            title = name.htmlDecoded.trimmingCharacters(in: .whitespacesAndNewlines)
             return
         }
 
         title = nil
+    }
+}
+
+private extension String {
+    var htmlDecoded: String {
+        var result = self
+
+        let namedEntities: [String: String] = [
+            "&amp;": "&",
+            "&quot;": "\"",
+            "&#039;": "'",
+            "&apos;": "'",
+            "&lt;": "<",
+            "&gt;": ">",
+            "&nbsp;": " ",
+            "&ndash;": "–",
+            "&mdash;": "—",
+            "&hellip;": "…"
+        ]
+
+        for (entity, character) in namedEntities {
+            result = result.replacingOccurrences(of: entity, with: character)
+        }
+
+        let pattern = "&#(x?[0-9A-Fa-f]+);"
+        guard let regex = try? NSRegularExpression(pattern: pattern) else {
+            return result
+        }
+
+        let nsResult = result as NSString
+        let matches = regex.matches(in: result, range: NSRange(location: 0, length: nsResult.length)).reversed()
+        var mutable = result
+
+        for match in matches {
+            guard match.numberOfRanges > 1 else { continue }
+            let token = nsResult.substring(with: match.range(at: 1))
+            let scalarValue: UInt32?
+            if token.lowercased().hasPrefix("x") {
+                scalarValue = UInt32(token.dropFirst(), radix: 16)
+            } else {
+                scalarValue = UInt32(token, radix: 10)
+            }
+            guard let value = scalarValue, let scalar = UnicodeScalar(value) else { continue }
+            let replacement = String(Character(scalar))
+            if let range = Range(match.range, in: mutable) {
+                mutable.replaceSubrange(range, with: replacement)
+            }
+        }
+
+        return mutable
     }
 }
 
