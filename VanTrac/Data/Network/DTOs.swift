@@ -243,18 +243,18 @@ struct WordPressPostDTO: Decodable {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         link = (try? container.decodeIfPresent(String.self, forKey: .link)) ?? nil
 
-        if let plainTitle = (try? container.decodeIfPresent(String.self, forKey: .title))?
-            .trimmingCharacters(in: .whitespacesAndNewlines),
-           !plainTitle.isEmpty {
-            title = plainTitle
-            return
-        }
-
         if let renderedTitle = (try? container.decodeIfPresent(RenderedValue.self, forKey: .title))?
             .rendered?
             .trimmingCharacters(in: .whitespacesAndNewlines),
            !renderedTitle.isEmpty {
             title = renderedTitle
+            return
+        }
+
+        if let plainTitle = (try? container.decodeIfPresent(String.self, forKey: .title))?
+            .trimmingCharacters(in: .whitespacesAndNewlines),
+           !plainTitle.isEmpty {
+            title = plainTitle
             return
         }
 
