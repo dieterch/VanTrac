@@ -1,34 +1,17 @@
 import Foundation
 
 struct AuthRepositoryImpl: AuthRepository {
-    let api: ApiClient
-    let tokenStore: KeychainTokenStore
+    let authService: MobileAuthService
 
-    func hasStoredSession() -> Bool {
-        if let token = tokenStore.loadToken(), !token.isEmpty {
-            return true
-        }
-        return false
+    func hasStoredSession() async -> Bool {
+        await authService.hasStoredSession()
     }
 
     func login(username: String, password: String) async throws -> AuthSession {
-        let request = MobileLoginRequestDTO(username: username, password: password)
-        let response: MobileLoginResponseDTO = try await api.request(Endpoints.mobileAuthLogin, method: "POST", body: request)
-
-        _ = tokenStore.saveToken(response.token)
-        await api.setBearerToken(response.token)
-
-        let expiresAt = response.exp.map { Date(timeIntervalSince1970: TimeInterval($0)) }
-        return AuthSession(
-            token: response.token,
-            expiresAt: expiresAt,
-            username: response.user,
-            role: response.role
-        )
+        try await authService.login(username: username, password: password)
     }
 
     func logout() async {
-        _ = tokenStore.clearToken()
-        await api.setBearerToken(nil)
+        await authService.logout()
     }
 }

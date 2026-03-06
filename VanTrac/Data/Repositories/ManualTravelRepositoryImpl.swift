@@ -1,7 +1,7 @@
 import Foundation
 
 struct ManualTravelRepositoryImpl: ManualTravelRepository {
-    let api: ApiClient
+    let api: MobileAPIClient
 
     func loadManualTravels() async throws -> [ManualTravel] {
         let response: ManualTravelsResponseDTO = try await api.request(Endpoints.manualTravels, method: "GET")

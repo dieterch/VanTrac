@@ -65,7 +65,7 @@ struct ContentView: View {
             }
         }
         .task {
-            isAuthenticated = env.authRepository.hasStoredSession()
+            isAuthenticated = await env.authRepository.hasStoredSession()
         }
         .onReceive(NotificationCenter.default.publisher(for: Notification.Name("ApiClientUnauthorized"))) { _ in
             Task {

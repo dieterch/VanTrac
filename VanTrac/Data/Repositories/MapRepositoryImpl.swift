@@ -2,7 +2,7 @@ import Foundation
 import CoreLocation
 
 struct MapRepositoryImpl: MapRepository {
-    let api: ApiClient
+    let api: MobileAPIClient
     let cacheStore: TravelCacheStore
 
     func loadMapData(selection: TravelSelection) async throws -> MapData {
@@ -239,7 +239,7 @@ struct MapRepositoryImpl: MapRepository {
         let response: WordPressPostsResponseDTO
         do {
             response = try await api.request(endpoint, method: "GET")
-        } catch let apiError as ApiClient.ApiError {
+        } catch let apiError as MobileAPIClient.ApiError {
             if case .statusCode(let code, _, _) = apiError, code == 404 {
                 return []
             }
@@ -259,11 +259,11 @@ struct MapRepositoryImpl: MapRepository {
             return true
         }
 
-        if let apiError = error as? ApiClient.ApiError {
+        if let apiError = error as? MobileAPIClient.ApiError {
             switch apiError {
             case .invalidResponse, .statusCode, .transport:
                 return true
-            case .unauthorized, .authenticationRequired, .invalidURL, .decodingFailed:
+            case .unauthorized, .invalidURL, .decodingFailed:
                 return false
             }
         }

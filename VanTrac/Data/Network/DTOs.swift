@@ -1,18 +1,5 @@
 import Foundation
 
-struct MobileLoginRequestDTO: Encodable {
-    let username: String
-    let password: String
-}
-
-struct MobileLoginResponseDTO: Decodable {
-    let success: Bool?
-    let token: String
-    let exp: Int?
-    let user: String?
-    let role: String?
-}
-
 struct TravelsRequestDTO: Encodable {
     let deviceId: Int?
     let from: String?

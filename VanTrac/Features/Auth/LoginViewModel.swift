@@ -36,7 +36,7 @@ final class LoginViewModel: ObservableObject {
             logger.info("Mobile login succeeded for user: \(self.username, privacy: .private(mask: .hash))")
             return true
         } catch {
-            if let apiError = error as? ApiClient.ApiError {
+            if let apiError = error as? MobileAPIClient.ApiError {
                 logger.error("Mobile login failed with API error: \(String(describing: apiError), privacy: .public)")
             } else {
                 logger.error("Mobile login failed with error: \(error.localizedDescription, privacy: .public)")

@@ -1,7 +1,7 @@
 import Foundation
 
 struct AppEnvironment {
-    let apiClient: ApiClient
+    let apiClient: MobileAPIClient
     let authRepository: AuthRepository
     let travelRepository: TravelRepository
     let mapRepository: MapRepository
@@ -9,12 +9,10 @@ struct AppEnvironment {
 
     static func live() -> AppEnvironment {
         let tokenStore = KeychainTokenStore()
-        let apiClient = ApiClient(
-            baseURL: AppConfig.apiBaseURL,
-            timeout: AppConfig.requestTimeout,
-            bearerToken: tokenStore.loadToken()
-        )
-        let authRepository = AuthRepositoryImpl(api: apiClient, tokenStore: tokenStore)
+        let session = MobileAPIClient.makeSession(timeout: AppConfig.requestTimeout)
+        let authService = MobileAuthService(baseURL: AppConfig.apiBaseURL, session: session, tokenStore: tokenStore)
+        let apiClient = MobileAPIClient(baseURL: AppConfig.apiBaseURL, session: session, authService: authService)
+        let authRepository = AuthRepositoryImpl(authService: authService)
         let cacheStore = TravelCacheStore(coreDataStack: CoreDataStack.shared)
         let travelRepository = TravelRepositoryImpl(api: apiClient)
         let mapRepository = MapRepositoryImpl(api: apiClient, cacheStore: cacheStore)

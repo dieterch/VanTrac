@@ -1,7 +1,7 @@
 import Foundation
 
 struct TravelRepositoryImpl: TravelRepository {
-    let api: ApiClient
+    let api: MobileAPIClient
 
     func loadTravels(filter: TravelFilter) async throws -> [Travel] {
         let body = TravelsRequestDTO(

@@ -52,10 +52,17 @@ struct LoginView: View {
 }
 
 private struct PreviewAuthRepository: AuthRepository {
-    func hasStoredSession() -> Bool { false }
+    func hasStoredSession() async -> Bool { false }
 
     func login(username: String, password: String) async throws -> AuthSession {
-        AuthSession(token: "demo", expiresAt: nil, username: username, role: "user")
+        AuthSession(
+            accessToken: "demo",
+            refreshToken: nil,
+            expiresAt: nil,
+            refreshExpiresAt: nil,
+            username: username,
+            role: "user"
+        )
     }
 
     func logout() async { }
