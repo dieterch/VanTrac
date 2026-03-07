@@ -2,6 +2,7 @@ import Foundation
 
 enum Endpoints {
     static let travels = "/api/travels"
+    static let settingsPublic = "/api/settings/public"
     static let plotMaps = "/api/plotmaps"
     static let mobileAuthLogin = "/api/mobile/auth/login"
     static let mobileAuthRefresh = "/api/mobile/auth/refresh"

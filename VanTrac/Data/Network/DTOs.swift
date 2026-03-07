@@ -6,6 +6,74 @@ struct TravelsRequestDTO: Encodable {
     let to: String?
 }
 
+struct SettingsResponseDTO: Decodable {
+    let defaultDeviceId: Int?
+
+    private struct DynamicCodingKey: CodingKey {
+        var stringValue: String
+        var intValue: Int?
+
+        init?(stringValue: String) {
+            self.stringValue = stringValue
+            self.intValue = nil
+        }
+
+        init?(intValue: Int) {
+            self.stringValue = "\(intValue)"
+            self.intValue = intValue
+        }
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: DynamicCodingKey.self)
+        defaultDeviceId =
+            Self.decodeInt(forKeys: [
+                "defaultDeviceId",
+                "default_device_id",
+                "traccarDeviceId",
+                "traccar_device_id",
+                "deviceId",
+                "device_id",
+                "selectedDeviceId",
+                "selected_device_id"
+            ], from: container)
+            ?? Self.decodeNested(forKeys: ["settings", "data", "result"], from: container)
+    }
+
+    private static func decodeNested(
+        forKeys keys: [String],
+        from container: KeyedDecodingContainer<DynamicCodingKey>
+    ) -> Int? {
+        for key in keys {
+            guard let codingKey = DynamicCodingKey(stringValue: key) else { continue }
+            if let nested = try? container.decodeIfPresent(SettingsResponseDTO.self, forKey: codingKey) {
+                if let value = nested.defaultDeviceId {
+                    return value
+                }
+            }
+        }
+        return nil
+    }
+
+    private static func decodeInt(
+        forKeys keys: [String],
+        from container: KeyedDecodingContainer<DynamicCodingKey>
+    ) -> Int? {
+        for key in keys {
+            guard let codingKey = DynamicCodingKey(stringValue: key) else { continue }
+
+            if let intValue = try? container.decodeIfPresent(Int.self, forKey: codingKey) {
+                return intValue
+            }
+            if let stringValue = try? container.decodeIfPresent(String.self, forKey: codingKey),
+               let intValue = Int(stringValue) {
+                return intValue
+            }
+        }
+        return nil
+    }
+}
+
 struct TravelDTO: Decodable {
     let id: String?
     let title: String?

@@ -3,6 +3,11 @@ import Foundation
 struct TravelRepositoryImpl: TravelRepository {
     let api: MobileAPIClient
 
+    func loadDefaultTravelDeviceID() async throws -> Int? {
+        let response: SettingsResponseDTO = try await api.request(Endpoints.settingsPublic, method: "GET")
+        return response.defaultDeviceId
+    }
+
     func loadTravels(filter: TravelFilter) async throws -> [Travel] {
         let body = TravelsRequestDTO(
             deviceId: filter.deviceId,

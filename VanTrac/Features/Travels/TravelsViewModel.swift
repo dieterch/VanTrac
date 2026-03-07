@@ -13,6 +13,7 @@ final class TravelsViewModel: ObservableObject {
     private let userDefaults: UserDefaults
     private let logger = Logger(subsystem: "VanTrac", category: "Travels")
     private static let persistedSelectionKey = "TRAVELS_PERSISTED_SELECTED_IDS"
+    private static let persistedDeviceIDKey = "TRAVELS_PERSISTED_DEVICE_ID"
 
     init(repository: TravelRepository, userDefaults: UserDefaults = .standard) {
         self.repository = repository
@@ -39,8 +40,9 @@ final class TravelsViewModel: ObservableObject {
     }
 
     func load() async {
-        guard let defaultDeviceID = AppConfig.defaultTravelDeviceID else {
-            let message = "Set TRAVELS_DEFAULT_DEVICE_ID in Debug.xcconfig to load travels."
+        let defaultDeviceID = await resolveDefaultDeviceIDFromSettingsOrFallback()
+        guard let defaultDeviceID else {
+            let message = "Missing TRAVELS_DEFAULT_DEVICE_ID. Set it in Launch Environment or in Config/{Debug,Release}.xcconfig."
             logger.error("Travel load configuration error: \(message, privacy: .public)")
             errorMessage = message
             travels = []
@@ -62,6 +64,7 @@ final class TravelsViewModel: ObservableObject {
 
         do {
             travels = try await repository.loadTravels(filter: filter)
+            persistDefaultDeviceID(defaultDeviceID)
             let validIDs = Set(travels.map(\.id))
             let persistedIDs = loadPersistedSelectedTravelIDs()
             selectedTravelIDs = persistedIDs.intersection(validIDs)
@@ -143,5 +146,30 @@ final class TravelsViewModel: ObservableObject {
 
     private func persistSelectedTravelIDs() {
         userDefaults.set(Array(selectedTravelIDs).sorted(), forKey: Self.persistedSelectionKey)
+    }
+
+    private func resolvedDefaultDeviceID() -> Int? {
+        if let configured = AppConfig.defaultTravelDeviceID {
+            return configured
+        }
+        let persisted = userDefaults.integer(forKey: Self.persistedDeviceIDKey)
+        return persisted > 0 ? persisted : nil
+    }
+
+    private func resolveDefaultDeviceIDFromSettingsOrFallback() async -> Int? {
+        do {
+            if let settingsDeviceID = try await repository.loadDefaultTravelDeviceID(), settingsDeviceID > 0 {
+                persistDefaultDeviceID(settingsDeviceID)
+                return settingsDeviceID
+            }
+        } catch {
+            logger.error("Settings fetch for default device failed: \(error.localizedDescription, privacy: .public)")
+        }
+        return resolvedDefaultDeviceID()
+    }
+
+    private func persistDefaultDeviceID(_ deviceID: Int) {
+        guard deviceID > 0 else { return }
+        userDefaults.set(deviceID, forKey: Self.persistedDeviceIDKey)
     }
 }

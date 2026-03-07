@@ -6,9 +6,19 @@ import Testing
 struct TravelsViewModelTests {
     struct MockTravelRepository: TravelRepository {
         let travels: [Travel]
+        let defaultDeviceID: Int?
+
+        init(travels: [Travel], defaultDeviceID: Int? = 2) {
+            self.travels = travels
+            self.defaultDeviceID = defaultDeviceID
+        }
 
         func loadTravels(filter: TravelFilter) async throws -> [Travel] {
             travels
+        }
+
+        func loadDefaultTravelDeviceID() async throws -> Int? {
+            defaultDeviceID
         }
     }
 

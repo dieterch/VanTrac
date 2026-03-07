@@ -1,21 +1,28 @@
 import Foundation
 
 enum AppConfig {
-    private static let apiBaseURLKey = "API_BASE_URL"
-    private static let requestTimeoutKey = "REQUEST_TIMEOUT_SECONDS"
-    private static let authModeKey = "AUTH_MODE"
-    private static let defaultTravelDeviceIDKey = "TRAVELS_DEFAULT_DEVICE_ID"
-    private static let defaultTravelDaysBackKey = "TRAVELS_DEFAULT_DAYS_BACK"
-    private static let defaultTravelStartDateKey = "TRAVELS_DEFAULT_START_DATE"
+    private static let apiBaseURLEnvKey = "API_BASE_URL"
+    private static let requestTimeoutEnvKey = "REQUEST_TIMEOUT_SECONDS"
+    private static let authModeEnvKey = "AUTH_MODE"
+    private static let defaultTravelDeviceIDEnvKey = "TRAVELS_DEFAULT_DEVICE_ID"
+    private static let defaultTravelDaysBackEnvKey = "TRAVELS_DEFAULT_DAYS_BACK"
+    private static let defaultTravelStartDateEnvKey = "TRAVELS_DEFAULT_START_DATE"
+
+    private static let apiBaseURLInfoKey = "VanTracAPIBaseURL"
+    private static let requestTimeoutInfoKey = "VanTracRequestTimeoutSeconds"
+    private static let authModeInfoKey = "VanTracAuthMode"
+    private static let defaultTravelDeviceIDInfoKey = "VanTracTravelsDefaultDeviceID"
+    private static let defaultTravelDaysBackInfoKey = "VanTracTravelsDefaultDaysBack"
+    private static let defaultTravelStartDateInfoKey = "VanTracTravelsDefaultStartDate"
 
     static let apiBaseURL: URL = {
-        if let value = ProcessInfo.processInfo.environment[apiBaseURLKey],
+        if let value = ProcessInfo.processInfo.environment[apiBaseURLEnvKey],
            let url = URL(string: value),
            !value.isEmpty {
             return url
         }
 
-        if let value = Bundle.main.object(forInfoDictionaryKey: apiBaseURLKey) as? String,
+        if let value = Bundle.main.object(forInfoDictionaryKey: apiBaseURLInfoKey) as? String,
            let url = URL(string: value),
            !value.isEmpty {
             return url
@@ -32,17 +39,17 @@ enum AppConfig {
     }()
 
     static let requestTimeout: TimeInterval = {
-        if let value = ProcessInfo.processInfo.environment[requestTimeoutKey],
+        if let value = ProcessInfo.processInfo.environment[requestTimeoutEnvKey],
            let timeout = TimeInterval(value) {
             return timeout
         }
 
-        if let value = Bundle.main.object(forInfoDictionaryKey: requestTimeoutKey) as? String,
+        if let value = Bundle.main.object(forInfoDictionaryKey: requestTimeoutInfoKey) as? String,
            let timeout = TimeInterval(value) {
             return timeout
         }
 
-        if let value = Bundle.main.object(forInfoDictionaryKey: requestTimeoutKey) as? NSNumber {
+        if let value = Bundle.main.object(forInfoDictionaryKey: requestTimeoutInfoKey) as? NSNumber {
             return value.doubleValue
         }
 
@@ -50,12 +57,12 @@ enum AppConfig {
     }()
 
     static let authMode: String = {
-        if let value = ProcessInfo.processInfo.environment[authModeKey],
+        if let value = ProcessInfo.processInfo.environment[authModeEnvKey],
            !value.isEmpty {
             return value
         }
 
-        if let value = Bundle.main.object(forInfoDictionaryKey: authModeKey) as? String,
+        if let value = Bundle.main.object(forInfoDictionaryKey: authModeInfoKey) as? String,
            !value.isEmpty {
             return value
         }
@@ -64,47 +71,56 @@ enum AppConfig {
     }()
 
     static let defaultTravelDeviceID: Int? = {
-        if let value = ProcessInfo.processInfo.environment[defaultTravelDeviceIDKey],
+        if let value = ProcessInfo.processInfo.environment[defaultTravelDeviceIDEnvKey],
            let parsed = Int(value) {
             return parsed
         }
 
-        if let value = UserDefaults.standard.string(forKey: defaultTravelDeviceIDKey),
+        if let value = UserDefaults.standard.string(forKey: defaultTravelDeviceIDEnvKey),
            let parsed = Int(value) {
             return parsed
         }
 
-        if let value = Bundle.main.object(forInfoDictionaryKey: defaultTravelDeviceIDKey) as? String,
+        if let value = Bundle.main.object(forInfoDictionaryKey: defaultTravelDeviceIDInfoKey) as? String,
            let parsed = Int(value) {
             return parsed
         }
+        if let value = Bundle.main.object(forInfoDictionaryKey: defaultTravelDeviceIDInfoKey) as? String {
+            NSLog("TRAVELS_DEFAULT_DEVICE_ID exists in Info.plist but is not numeric: %@", value)
+        }
 
-        if let value = Bundle.main.object(forInfoDictionaryKey: defaultTravelDeviceIDKey) as? NSNumber {
+        if let value = Bundle.main.object(forInfoDictionaryKey: defaultTravelDeviceIDInfoKey) as? NSNumber {
             return value.intValue
         }
 
-        #if DEBUG
-        return 4
-        #else
+        if let nestedValue = infoDictionaryValue(forUnderscorePath: defaultTravelDeviceIDEnvKey) {
+            if let stringValue = nestedValue as? String, let parsed = Int(stringValue) {
+                return parsed
+            }
+            if let numberValue = nestedValue as? NSNumber {
+                return numberValue.intValue
+            }
+        }
+
+        NSLog("Missing TRAVELS_DEFAULT_DEVICE_ID in Launch Environment and Info.plist.")
         return nil
-        #endif
     }()
 
     static let defaultTravelStartDate: Date? = {
         let isoFormatter = ISO8601DateFormatter()
         isoFormatter.formatOptions = [.withInternetDateTime]
 
-        if let value = ProcessInfo.processInfo.environment[defaultTravelStartDateKey],
+        if let value = ProcessInfo.processInfo.environment[defaultTravelStartDateEnvKey],
            let date = isoFormatter.date(from: value) {
             return date
         }
 
-        if let value = UserDefaults.standard.string(forKey: defaultTravelStartDateKey),
+        if let value = UserDefaults.standard.string(forKey: defaultTravelStartDateEnvKey),
            let date = isoFormatter.date(from: value) {
             return date
         }
 
-        if let value = Bundle.main.object(forInfoDictionaryKey: defaultTravelStartDateKey) as? String,
+        if let value = Bundle.main.object(forInfoDictionaryKey: defaultTravelStartDateInfoKey) as? String,
            let date = isoFormatter.date(from: value) {
             return date
         }
@@ -113,23 +129,37 @@ enum AppConfig {
     }()
 
     static let defaultTravelDaysBack: Int = {
-        if let value = ProcessInfo.processInfo.environment[defaultTravelDaysBackKey],
+        if let value = ProcessInfo.processInfo.environment[defaultTravelDaysBackEnvKey],
            let parsed = Int(value),
            parsed > 0 {
             return parsed
         }
 
-        if let value = Bundle.main.object(forInfoDictionaryKey: defaultTravelDaysBackKey) as? String,
+        if let value = Bundle.main.object(forInfoDictionaryKey: defaultTravelDaysBackInfoKey) as? String,
            let parsed = Int(value),
            parsed > 0 {
             return parsed
         }
 
-        if let value = Bundle.main.object(forInfoDictionaryKey: defaultTravelDaysBackKey) as? NSNumber,
+        if let value = Bundle.main.object(forInfoDictionaryKey: defaultTravelDaysBackInfoKey) as? NSNumber,
            value.intValue > 0 {
             return value.intValue
         }
 
         return 7
     }()
+}
+
+private func infoDictionaryValue(forUnderscorePath key: String) -> Any? {
+    let components = key.split(separator: "_").map(String.init)
+    guard !components.isEmpty else { return nil }
+
+    var current: Any? = Bundle.main.infoDictionary
+    for component in components {
+        guard let dictionary = current as? [String: Any] else {
+            return nil
+        }
+        current = dictionary[component]
+    }
+    return current
 }

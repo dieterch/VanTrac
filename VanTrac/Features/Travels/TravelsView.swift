@@ -67,6 +67,7 @@ struct TravelsView: View {
                 }
                 .buttonStyle(.borderedProminent)
                 .disabled(!viewModel.canShowMap || viewModel.isLoading)
+
             }
             .padding()
             .background(.ultraThinMaterial)

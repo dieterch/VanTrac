@@ -12,6 +12,7 @@ struct ContentView: View {
     private let env = AppEnvironment.live()
     @State private var navPath: [Route] = []
     @State private var isAuthenticated = false
+    @Environment(\.openURL) private var openURL
 
     enum Route: Hashable {
         case map(TravelSelection)
@@ -34,6 +35,11 @@ struct ContentView: View {
                                     navPath = []
                                     isAuthenticated = false
                                 }
+                            }
+                        }
+                        ToolbarItem(placement: .topBarTrailing) {
+                            Button("Web") {
+                                openURL(AppConfig.apiBaseURL)
                             }
                         }
                     }
