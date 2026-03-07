@@ -10,10 +10,13 @@ final class TravelsViewModel: ObservableObject {
     @Published private(set) var selectedTravelIDs: Set<String> = []
 
     private let repository: TravelRepository
+    private let userDefaults: UserDefaults
     private let logger = Logger(subsystem: "VanTrac", category: "Travels")
+    private static let persistedSelectionKey = "TRAVELS_PERSISTED_SELECTED_IDS"
 
-    init(repository: TravelRepository) {
+    init(repository: TravelRepository, userDefaults: UserDefaults = .standard) {
         self.repository = repository
+        self.userDefaults = userDefaults
     }
 
     var selectedCount: Int {
@@ -60,7 +63,9 @@ final class TravelsViewModel: ObservableObject {
         do {
             travels = try await repository.loadTravels(filter: filter)
             let validIDs = Set(travels.map(\.id))
-            selectedTravelIDs = selectedTravelIDs.intersection(validIDs)
+            let persistedIDs = loadPersistedSelectedTravelIDs()
+            selectedTravelIDs = persistedIDs.intersection(validIDs)
+            persistSelectedTravelIDs()
             errorMessage = nil
         } catch {
             let message = error.localizedDescription
@@ -75,6 +80,7 @@ final class TravelsViewModel: ObservableObject {
         } else {
             selectedTravelIDs = Set(travels.map(\.id))
         }
+        persistSelectedTravelIDs()
     }
 
     func toggleSelection(for travel: Travel) {
@@ -83,6 +89,7 @@ final class TravelsViewModel: ObservableObject {
         } else {
             selectedTravelIDs.insert(travel.id)
         }
+        persistSelectedTravelIDs()
     }
 
     func isSelected(_ travel: Travel) -> Bool {
@@ -127,5 +134,14 @@ final class TravelsViewModel: ObservableObject {
 
     private var selectedTravels: [Travel] {
         travels.filter { selectedTravelIDs.contains($0.id) }
+    }
+
+    private func loadPersistedSelectedTravelIDs() -> Set<String> {
+        let ids = userDefaults.stringArray(forKey: Self.persistedSelectionKey) ?? []
+        return Set(ids)
+    }
+
+    private func persistSelectedTravelIDs() {
+        userDefaults.set(Array(selectedTravelIDs).sorted(), forKey: Self.persistedSelectionKey)
     }
 }
