@@ -6,6 +6,7 @@ struct MapViewScreen: View {
     @StateObject private var viewModel: MapViewModel
     @State private var cameraPosition: MapCameraPosition = .automatic
     @State private var currentRegion: MKCoordinateRegion?
+    @AppStorage("MapViewScreen.mapStyleIndex") private var persistedMapStyleIndex = 0
 
     let selection: TravelSelection
 
@@ -48,12 +49,21 @@ struct MapViewScreen: View {
                 }
             }
         }
-        .mapStyle(.hybrid(elevation: .realistic))
+        .mapStyle(currentMapStyle)
         .onMapCameraChange { context in
             currentRegion = context.region
         }
         .overlay(alignment: .topTrailing) {
             VStack(spacing: 8) {
+                Button {
+                    persistedMapStyleIndex = (currentMapStyleIndex + 1) % mapStyles.count
+                } label: {
+                    Text(currentMapStyleLabel)
+                        .font(.caption2)
+                        .frame(minWidth: 64)
+                }
+                .buttonStyle(.bordered)
+
                 Button {
                     adjustZoom(scale: 0.5)
                 } label: {
@@ -326,5 +336,29 @@ struct MapViewScreen: View {
             return .blue
         }
         return palette[index % palette.count]
+    }
+
+    private var mapStyles: [(label: String, style: MapStyle)] {
+        [
+            ("Standard 3D", .standard(elevation: .realistic)),
+            ("Hybrid 3D", .hybrid(elevation: .realistic)),
+            ("Imagery 3D", .imagery(elevation: .realistic)),
+            ("Standard Flat", .standard(elevation: .flat))
+        ]
+    }
+
+    private var currentMapStyle: MapStyle {
+        mapStyles[currentMapStyleIndex].style
+    }
+
+    private var currentMapStyleLabel: String {
+        mapStyles[currentMapStyleIndex].label
+    }
+
+    private var currentMapStyleIndex: Int {
+        let count = mapStyles.count
+        guard count > 0 else { return 0 }
+        let remainder = persistedMapStyleIndex % count
+        return remainder >= 0 ? remainder : remainder + count
     }
 }
