@@ -48,6 +48,7 @@ struct MapViewScreen: View {
                 }
             }
         }
+        .mapStyle(.hybrid(elevation: .realistic))
         .onMapCameraChange { context in
             currentRegion = context.region
         }
