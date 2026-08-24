@@ -26,6 +26,34 @@ struct DTODecodingTests {
         #expect(decoded.travels.first?.distanceMeters == 385.5)
     }
 
+    @Test("TravelsResponseDTO preserves manual travel identity and date aliases")
+    func decodeManualTravelFromTravelsPayload() throws {
+        let json = """
+        {
+          "travels": [
+            {
+              "id": "manual-istra",
+              "title": "2026R Istra Premium Camping",
+              "source": "manual",
+              "sourceDeviceId": 7,
+              "von": "2026-06-01T08:00:00.000+0000",
+              "bis": "2026-06-02T09:30:00.000+0000"
+            }
+          ]
+        }
+        """.data(using: .utf8)!
+
+        let decoded = try JSONDecoder().decode(TravelsResponseDTO.self, from: json)
+        let travel = try #require(decoded.travels.first)
+
+        #expect(travel.id == "manual-istra")
+        #expect(travel.title == "2026R Istra Premium Camping")
+        #expect(travel.source == "manual")
+        #expect(travel.deviceId == 7)
+        #expect(travel.from == "2026-06-01T08:00:00.000+0000")
+        #expect(travel.to == "2026-06-02T09:30:00.000+0000")
+    }
+
     @Test("PlotMapsResponseDTO decodes polygone and converts distance km->m")
     func decodePlotMapsPayload() throws {
         let json = """

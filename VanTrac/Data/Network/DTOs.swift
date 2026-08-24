@@ -140,6 +140,24 @@ struct PlotMapsRequestDTO: Encodable {
     let from: String
     let to: String
     let selectedTravelIds: [String]
+    let travelSource: String?
+    let travelId: String?
+
+    init(
+        deviceId: Int,
+        from: String,
+        to: String,
+        selectedTravelIds: [String],
+        travelSource: String? = nil,
+        travelId: String? = nil
+    ) {
+        self.deviceId = deviceId
+        self.from = from
+        self.to = to
+        self.selectedTravelIds = selectedTravelIds
+        self.travelSource = travelSource
+        self.travelId = travelId
+    }
 }
 
 struct RoutePointDTO: Decodable {
